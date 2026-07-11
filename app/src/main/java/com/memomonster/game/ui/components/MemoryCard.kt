@@ -1,5 +1,6 @@
 package com.memomonster.game.ui.components
 
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
@@ -11,11 +12,12 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.scale
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -39,6 +41,7 @@ fun MemoryCard(
     card: CardModel,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    enterIndex: Int = 0,
 ) {
     // 0f = Rückseite, 180f = Vorderseite
     val rotation by animateFloatAsState(
@@ -54,6 +57,15 @@ fun MemoryCard(
         label = "matchScale",
     )
 
+    // Austeil-Animation: Karten „poppen" beim Erscheinen gestaffelt herein.
+    val enter = remember { Animatable(0f) }
+    LaunchedEffect(Unit) {
+        enter.animateTo(
+            targetValue = 1f,
+            animationSpec = tween(durationMillis = 350, delayMillis = enterIndex * 35),
+        )
+    }
+
     val showFront = rotation > 90f
     val cardDesc = stringResource(R.string.cd_card)
 
@@ -61,8 +73,12 @@ fun MemoryCard(
         modifier = modifier
             .aspectRatio(1f)
             .padding(4.dp)
-            .scale(matchScale)
             .graphicsLayer {
+                val e = enter.value
+                alpha = e
+                val s = (0.6f + 0.4f * e) * matchScale
+                scaleX = s
+                scaleY = s
                 rotationY = rotation
                 cameraDistance = 12f * density
             }

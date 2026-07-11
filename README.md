@@ -24,11 +24,26 @@ Bild-Assets erforderlich.
 | Mittel | 4×4    | 16     |
 | Schwer | 5×4    | 20     |
 
+## Features
+
+- **Karten-Vorschau**: Zu Beginn zeigt das Spiel kurz alle Monster, dann werden
+  die Karten verdeckt – hilft jüngeren Kindern beim Einprägen.
+- **Timer & Züge-Zähler**: Zeit (mm:ss) und Züge live in der Kopfzeile.
+- **Pause**: Pause-Button mit Overlay; der Timer stoppt, im Hintergrund automatisch.
+- **Sternebewertung (1–3)**: fair und deterministisch anhand der Züge.
+- **Bestwerte**: pro Schwierigkeitsgrad persistent gespeichert (Jetpack DataStore),
+  „Neuer Rekord"-Hinweis, erreichte Sterne direkt auf dem StartScreen.
+- **Einstellungen**: Umschalter für Ton, Hintergrundmusik und Vibration (persistent).
+- **Austeil-Animation** der Karten und **Rotation/Landscape** ohne Spielstandsverlust.
+
 ## Screens
 
-1. **StartScreen** – Titel, hüpfende Monster, Schwierigkeitsauswahl, großer Play-Button
-2. **GameScreen** – responsives Spielfeld mit Züge-Zähler und Home-Button
-3. **WinScreen** – Konfetti-Animation, jubelnde Monster, „Nochmal spielen“-Button
+1. **StartScreen** – Titel, hüpfende Monster, Schwierigkeitsauswahl mit Bestwert-Sternen,
+   Play-Button, Einstellungen-Zahnrad
+2. **GameScreen** – responsives Spielfeld mit Timer, Züge-Zähler, Pause und Home
+3. **WinScreen** – Konfetti, jubelnde Monster, Sterne, Kennzahlen (Züge/Zeit),
+   „Neuer Rekord"-Badge und „Nochmal spielen"-Button
+4. **SettingsScreen** – Ton / Musik / Vibration umschalten
 
 ## Technik
 
@@ -39,32 +54,43 @@ Bild-Assets erforderlich.
 - **Build:** Gradle Kotlin DSL mit Version Catalog (`gradle/libs.versions.toml`)
 - **Responsiv:** `WindowSizeClass` (Phone & Tablet)
 - **Animationen:** `animateFloatAsState` + `graphicsLayer { rotationY }` für den
-  Karten-Flip, Scale + Aufleuchten bei Treffern
+  Karten-Flip, Scale + Aufleuchten bei Treffern, gestaffelte Austeil-Animation
 - **Konfetti:** `nl.dionsegijn:konfetti-compose:2.0.4`
-- **Sound:** `SoundPool` mit Effekten in `res/raw/` (Flip, Treffer, Gewinn)
+- **Sound:** `SoundPool` (Flip/Treffer/Gewinn) + `MediaPlayer`-Loop für Musik in `res/raw/`
+- **Haptik:** `Vibrator`/`VibratorManager` (Vibration bei Treffer)
+- **Persistenz:** Jetpack DataStore (Preferences) für Einstellungen und Bestwerte
 
 ## Projektstruktur
 
 ```
 app/src/main/java/com/memomonster/game/
-├── MainActivity.kt              # Navigation zwischen den Screens
+├── MainActivity.kt              # Navigation + Lifecycle-Anbindung
 ├── model/
 │   ├── Card.kt                  # Datenmodell einer Karte
-│   └── GameState.kt             # Spielzustand + Difficulty-Enum
+│   ├── GameState.kt             # Spielzustand + Difficulty (inkl. Sterne-Logik)
+│   ├── GameSettings.kt          # Ton/Musik/Haptik-Einstellungen
+│   └── Highscore.kt             # Bestwert pro Schwierigkeitsgrad
+├── data/
+│   └── GameRepository.kt        # DataStore: Einstellungen + Bestwerte
 ├── viewmodel/
-│   └── GameViewModel.kt         # Mischen, Paarprüfung, Gewinn, Sound
+│   └── GameViewModel.kt         # Spiel, Navigation, Timer, Settings, Highscores
 ├── audio/
-│   └── SoundManager.kt          # SoundPool-Wrapper
+│   ├── SoundManager.kt          # SoundPool-Wrapper (Effekte)
+│   └── MusicManager.kt          # MediaPlayer-Loop (Hintergrundmusik)
+├── feedback/
+│   └── HapticManager.kt         # Vibration
 └── ui/
     ├── theme/                   # Farben, Typografie, Material3-Theme
     ├── components/
     │   ├── MonsterFace.kt       # prozedural gezeichnete Monster
-    │   ├── MemoryCard.kt        # Karte mit Flip-Animation
-    │   └── GameGrid.kt          # responsives Raster
+    │   ├── MemoryCard.kt        # Karte mit Flip- & Austeil-Animation
+    │   ├── GameGrid.kt          # responsives Raster
+    │   └── StarRating.kt        # wiederverwendbare Sterne
     └── screens/
         ├── StartScreen.kt
         ├── GameScreen.kt
-        └── WinScreen.kt
+        ├── WinScreen.kt
+        └── SettingsScreen.kt
 ```
 
 ## Bauen & Starten

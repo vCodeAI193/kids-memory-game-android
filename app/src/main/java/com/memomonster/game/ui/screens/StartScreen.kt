@@ -30,60 +30,90 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.memomonster.game.R
 import com.memomonster.game.model.Difficulty
+import com.memomonster.game.model.Highscore
 import com.memomonster.game.ui.components.MonsterFace
+import com.memomonster.game.ui.components.StarRow
 import com.memomonster.game.ui.theme.MonsterColors
 import com.memomonster.game.ui.theme.MonsterGreen
 import com.memomonster.game.ui.theme.MonsterOrange
 import com.memomonster.game.ui.theme.MonsterRed
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 
 /**
- * Startbildschirm: Titel, drei tanzende Monster, Schwierigkeitsauswahl
- * (als farbige Punkte) und ein großer Play-Button.
+ * Startbildschirm: Titel, drei tanzende Monster, Schwierigkeitsauswahl mit
+ * erreichten Bestwert-Sternen, ein großer Play-Button und ein Einstellungen-Zahnrad.
  */
 @Composable
 fun StartScreen(
     onStart: (Difficulty) -> Unit,
+    highscores: Map<Difficulty, Highscore>,
+    onOpenSettings: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     var selected by remember { mutableStateOf(Difficulty.EASY) }
 
-    Column(
-        modifier = modifier
-            .fillMaxSize()
-            .padding(24.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center,
-    ) {
-        BouncingMonsters()
+    Box(modifier = modifier.fillMaxSize()) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(24.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center,
+        ) {
+            BouncingMonsters()
 
-        Spacer(Modifier.height(16.dp))
+            Spacer(Modifier.height(16.dp))
 
-        Text(
-            text = "Memo Monster",
-            fontSize = 44.sp,
-            fontWeight = FontWeight.Black,
-            color = MonsterColors[5],
-            textAlign = TextAlign.Center,
-        )
+            Text(
+                text = "Memo Monster",
+                fontSize = 44.sp,
+                fontWeight = FontWeight.Black,
+                color = MonsterColors[5],
+                textAlign = TextAlign.Center,
+            )
 
-        Spacer(Modifier.height(40.dp))
+            Spacer(Modifier.height(40.dp))
 
-        // Schwierigkeitsauswahl: leicht / mittel / schwer als Sternreihen.
-        Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-            DifficultyOption(Difficulty.EASY, MonsterGreen, 1, selected == Difficulty.EASY) { selected = it }
-            DifficultyOption(Difficulty.MEDIUM, MonsterOrange, 2, selected == Difficulty.MEDIUM) { selected = it }
-            DifficultyOption(Difficulty.HARD, MonsterRed, 3, selected == Difficulty.HARD) { selected = it }
+            // Schwierigkeitsauswahl inkl. erreichter Bestwert-Sterne.
+            Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                DifficultyOption(Difficulty.EASY, MonsterGreen, 1, selected == Difficulty.EASY,
+                    highscores[Difficulty.EASY]?.bestStars ?: 0) { selected = it }
+                DifficultyOption(Difficulty.MEDIUM, MonsterOrange, 2, selected == Difficulty.MEDIUM,
+                    highscores[Difficulty.MEDIUM]?.bestStars ?: 0) { selected = it }
+                DifficultyOption(Difficulty.HARD, MonsterRed, 3, selected == Difficulty.HARD,
+                    highscores[Difficulty.HARD]?.bestStars ?: 0) { selected = it }
+            }
+
+            Spacer(Modifier.height(48.dp))
+
+            PlayButton(onClick = { onStart(selected) })
         }
 
-        Spacer(Modifier.height(48.dp))
-
-        PlayButton(onClick = { onStart(selected) })
+        // Einstellungen-Zahnrad oben rechts.
+        val settingsDesc = stringResource(R.string.cd_settings)
+        Box(
+            modifier = Modifier
+                .align(Alignment.TopEnd)
+                .padding(16.dp)
+                .size(52.dp)
+                .clip(CircleShape)
+                .background(Color(0x22000000))
+                .clickable { onOpenSettings() }
+                .semantics { contentDescription = settingsDesc },
+            contentAlignment = Alignment.Center,
+        ) {
+            GearIcon()
+        }
     }
 }
 
@@ -118,8 +148,9 @@ private fun BouncingMonsters() {
 private fun DifficultyOption(
     difficulty: Difficulty,
     color: Color,
-    stars: Int,
+    level: Int,
     isSelected: Boolean,
+    bestStars: Int,
     onSelect: (Difficulty) -> Unit,
 ) {
     val borderColor = if (isSelected) color else Color(0x33000000)
@@ -132,16 +163,39 @@ private fun DifficultyOption(
             .padding(horizontal = 18.dp, vertical = 16.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
+        // Schwierigkeits-Level als farbige Punkte.
         Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             repeat(3) { i ->
                 Box(
                     modifier = Modifier
-                        .size(if (i < stars) 20.dp else 14.dp)
+                        .size(if (i < level) 20.dp else 14.dp)
                         .clip(CircleShape)
-                        .background(if (i < stars) color else Color(0x33000000)),
+                        .background(if (i < level) color else Color(0x33000000)),
                 )
             }
         }
+        Spacer(Modifier.height(10.dp))
+        // Erreichte Bestwert-Sterne (grau, falls noch keine Runde gespielt).
+        StarRow(filled = bestStars, total = 3, starSize = 16.dp, spacing = 3.dp)
+    }
+}
+
+@Composable
+private fun GearIcon() {
+    androidx.compose.foundation.Canvas(modifier = Modifier.size(28.dp)) {
+        val cx = size.width / 2f
+        val cy = size.height / 2f
+        val outer = size.minDimension * 0.42f
+        val inner = size.minDimension * 0.20f
+        // Acht Zähne als kleine Rechtecke rund um die Mitte.
+        for (i in 0 until 8) {
+            val angle = i * Math.PI / 4
+            val x = cx + (outer * Math.cos(angle)).toFloat()
+            val y = cy + (outer * Math.sin(angle)).toFloat()
+            drawCircle(Color(0xFF3E2723), radius = size.minDimension * 0.09f, center = Offset(x, y))
+        }
+        drawCircle(Color(0xFF3E2723), radius = outer * 0.8f, center = Offset(cx, cy))
+        drawCircle(Color(0xFFFFF8E7), radius = inner, center = Offset(cx, cy))
     }
 }
 

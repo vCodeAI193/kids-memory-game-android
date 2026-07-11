@@ -1,5 +1,6 @@
 package com.memomonster.game.ui.screens
 
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
@@ -17,9 +18,14 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.material3.Text
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -27,9 +33,17 @@ import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.memomonster.game.R
 import com.memomonster.game.ui.components.MonsterFace
+import com.memomonster.game.ui.components.Star
 import com.memomonster.game.ui.theme.MonsterColors
+import com.memomonster.game.ui.theme.MonsterYellow
 import nl.dionsegijn.konfetti.compose.KonfettiView
 import nl.dionsegijn.konfetti.core.Party
 import nl.dionsegijn.konfetti.core.Position
@@ -37,11 +51,16 @@ import nl.dionsegijn.konfetti.core.emitter.Emitter
 import java.util.concurrent.TimeUnit
 
 /**
- * Gewinnbildschirm: Konfettiregen, jubelnde Monster und ein großer
- * "Nochmal spielen"-Button. Zusätzlich ein Home-Button.
+ * Gewinnbildschirm: Konfettiregen, jubelnde Monster, Sternebewertung, die
+ * Kennzahlen (Züge/Zeit), ein optionaler „Neuer Rekord"-Hinweis sowie ein
+ * "Nochmal spielen"- und ein Home-Button.
  */
 @Composable
 fun WinScreen(
+    stars: Int,
+    moves: Int,
+    elapsedSeconds: Int,
+    isNewRecord: Boolean,
     onPlayAgain: () -> Unit,
     onHome: () -> Unit,
     modifier: Modifier = Modifier,
@@ -58,9 +77,22 @@ fun WinScreen(
 
             Spacer(Modifier.height(24.dp))
 
-            StarRow()
+            WinStars(stars = stars)
 
-            Spacer(Modifier.height(48.dp))
+            Spacer(Modifier.height(16.dp))
+
+            // Kennzahlen: Züge und Zeit.
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                StatPill(iconColor = MonsterColors[1], iconText = "↺", value = moves.toString())
+                StatPill(iconColor = MonsterColors[7], iconText = "⏱", value = formatTime(elapsedSeconds))
+            }
+
+            if (isNewRecord) {
+                Spacer(Modifier.height(16.dp))
+                NewRecordBadge()
+            }
+
+            Spacer(Modifier.height(40.dp))
 
             // Nochmal-Spielen-Button (kreisförmiger Neustart-Pfeil).
             ReplayButton(onClick = onPlayAgain)
@@ -68,12 +100,14 @@ fun WinScreen(
             Spacer(Modifier.height(24.dp))
 
             // Home-Button
+            val homeDesc = stringResource(R.string.cd_home)
             Box(
                 modifier = Modifier
                     .size(64.dp)
                     .clip(CircleShape)
                     .background(MonsterColors[5])
-                    .clickable { onHome() },
+                    .clickable { onHome() }
+                    .semantics { contentDescription = homeDesc },
                 contentAlignment = Alignment.Center,
             ) {
                 HomeGlyph()
@@ -86,6 +120,80 @@ fun WinScreen(
             parties = celebrationParties(),
         )
     }
+}
+
+/** Drei Sterne, die nacheinander „hereinpoppen"; erreichte Sterne leuchten. */
+@Composable
+private fun WinStars(stars: Int) {
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        repeat(3) { i ->
+            val pop = remember { Animatable(0f) }
+            LaunchedEffect(stars) {
+                pop.snapTo(0f)
+                pop.animateTo(1f, animationSpec = tween(durationMillis = 350, delayMillis = 250 + i * 250))
+            }
+            val filled = i < stars
+            Star(
+                filled = filled,
+                color = MonsterYellow,
+                modifier = Modifier
+                    .size(if (i == 1) 72.dp else 56.dp)
+                    .scale(if (filled) pop.value else 1f),
+            )
+        }
+    }
+}
+
+@Composable
+private fun StatPill(iconColor: Color, iconText: String, value: String) {
+    Row(
+        modifier = Modifier
+            .clip(RoundedCornerShape(24.dp))
+            .background(Color.White)
+            .padding(horizontal = 16.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(
+            modifier = Modifier
+                .size(28.dp)
+                .clip(CircleShape)
+                .background(iconColor),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(iconText, fontSize = 16.sp, color = Color.White, fontWeight = FontWeight.Bold)
+        }
+        Spacer(Modifier.width(10.dp))
+        Text(value, fontSize = 24.sp, fontWeight = FontWeight.Black, color = Color(0xFF3E2723))
+    }
+}
+
+@Composable
+private fun NewRecordBadge() {
+    Row(
+        modifier = Modifier
+            .clip(RoundedCornerShape(24.dp))
+            .background(MonsterColors[2])
+            .padding(horizontal = 20.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Star(filled = true, color = Color.White, modifier = Modifier.size(24.dp))
+        Text(
+            text = stringResource(R.string.new_record),
+            fontSize = 20.sp,
+            fontWeight = FontWeight.Black,
+            color = Color.White,
+        )
+    }
+}
+
+private fun formatTime(totalSeconds: Int): String {
+    val m = totalSeconds / 60
+    val s = totalSeconds % 60
+    return "%d:%02d".format(m, s)
 }
 
 private fun celebrationParties(): List<Party> {
@@ -133,38 +241,6 @@ private fun CelebratingMonsters() {
                     .scale(1f + jump * 0.1f),
             )
         }
-    }
-}
-
-@Composable
-private fun StarRow() {
-    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        repeat(3) { i ->
-            StarShape(
-                color = MonsterColors[2],
-                modifier = Modifier.size(if (i == 1) 64.dp else 48.dp),
-            )
-        }
-    }
-}
-
-@Composable
-private fun StarShape(color: Color, modifier: Modifier) {
-    Canvas(modifier = modifier) {
-        val cx = size.width / 2f
-        val cy = size.height / 2f
-        val outer = size.minDimension / 2f
-        val inner = outer * 0.45f
-        val path = Path()
-        for (i in 0 until 10) {
-            val r = if (i % 2 == 0) outer else inner
-            val angle = Math.PI / 2 * -1 + i * Math.PI / 5
-            val x = cx + (r * Math.cos(angle)).toFloat()
-            val y = cy + (r * Math.sin(angle)).toFloat()
-            if (i == 0) path.moveTo(x, y) else path.lineTo(x, y)
-        }
-        path.close()
-        drawPath(path, color)
     }
 }
 

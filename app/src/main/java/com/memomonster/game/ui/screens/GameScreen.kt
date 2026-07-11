@@ -1,7 +1,9 @@
 package com.memomonster.game.ui.screens
 
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -18,104 +20,228 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.windowsizeclass.WindowSizeClass
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.memomonster.game.R
 import com.memomonster.game.model.GameState
 import com.memomonster.game.ui.components.GameGrid
 import com.memomonster.game.ui.theme.MonsterColors
 
 /**
- * Spielbildschirm: oben eine Kopfzeile mit Home-Button und Züge-Zähler,
- * darunter das responsive Kartenraster.
+ * Spielbildschirm: Kopfzeile mit Home-, Pause-Button, Timer und Züge-Zähler,
+ * darunter das responsive Kartenraster. Bei Pause liegt ein Overlay darüber.
  */
 @Composable
 fun GameScreen(
     state: GameState,
     windowSizeClass: WindowSizeClass,
     onCardClick: (Int) -> Unit,
+    onTogglePause: () -> Unit,
     onHome: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Column(
-        modifier = modifier
-            .fillMaxSize()
-            .padding(top = 8.dp),
-    ) {
-        GameHeader(moves = state.moves, onHome = onHome)
+    Box(modifier = modifier.fillMaxSize()) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(top = 8.dp),
+        ) {
+            GameHeader(
+                moves = state.moves,
+                elapsedSeconds = state.elapsedSeconds,
+                pauseEnabled = !state.isPreviewing && !state.isWon,
+                onTogglePause = onTogglePause,
+                onHome = onHome,
+            )
 
-        Spacer(Modifier.size(4.dp))
+            Spacer(Modifier.size(4.dp))
 
-        GameGrid(
-            cards = state.cards,
-            columns = state.difficulty.columns,
-            windowSizeClass = windowSizeClass,
-            onCardClick = onCardClick,
-            modifier = Modifier.weight(1f),
-        )
+            GameGrid(
+                cards = state.cards,
+                columns = state.difficulty.columns,
+                windowSizeClass = windowSizeClass,
+                onCardClick = onCardClick,
+                modifier = Modifier.weight(1f),
+            )
+        }
+
+        if (state.isPaused) {
+            PauseOverlay(onResume = onTogglePause, onHome = onHome)
+        }
     }
 }
 
 @Composable
-private fun GameHeader(moves: Int, onHome: () -> Unit) {
+private fun GameHeader(
+    moves: Int,
+    elapsedSeconds: Int,
+    pauseEnabled: Boolean,
+    onTogglePause: () -> Unit,
+    onHome: () -> Unit,
+) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 8.dp),
+            .padding(horizontal = 12.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        // Home-Button
-        Box(
-            modifier = Modifier
-                .size(52.dp)
-                .clip(CircleShape)
-                .background(MonsterColors[5])
-                .clickable { onHome() },
-            contentAlignment = Alignment.Center,
+        val homeDesc = stringResource(R.string.cd_home)
+        CircleButton(
+            color = MonsterColors[5],
+            onClick = onHome,
+            modifier = Modifier.semantics { contentDescription = homeDesc },
         ) {
             HomeIcon()
         }
 
         Spacer(Modifier.weight(1f))
 
-        // Züge-Zähler als große, kinderfreundliche Pille.
-        Row(
-            modifier = Modifier
-                .clip(RoundedCornerShape(30.dp))
-                .background(Color.White)
-                .padding(horizontal = 20.dp, vertical = 10.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(28.dp)
-                    .clip(CircleShape)
-                    .background(MonsterColors[1]),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text("↺", fontSize = 18.sp, color = Color.White, fontWeight = FontWeight.Bold)
-            }
-            Spacer(Modifier.width(10.dp))
+        // Timer-Pille (mm:ss)
+        InfoPill(iconColor = MonsterColors[7], iconText = "⏱") {
             Text(
-                text = moves.toString(),
-                fontSize = 28.sp,
+                text = formatTime(elapsedSeconds),
+                fontSize = 24.sp,
                 fontWeight = FontWeight.Black,
                 color = MaterialTheme.colorScheme.onBackground,
             )
+        }
+
+        // Züge-Zähler
+        InfoPill(iconColor = MonsterColors[1], iconText = "↺") {
+            Text(
+                text = moves.toString(),
+                fontSize = 24.sp,
+                fontWeight = FontWeight.Black,
+                color = MaterialTheme.colorScheme.onBackground,
+            )
+        }
+
+        val pauseDesc = stringResource(R.string.cd_pause)
+        CircleButton(
+            color = if (pauseEnabled) MonsterColors[4] else Color(0xFFBDBDBD),
+            onClick = { if (pauseEnabled) onTogglePause() },
+            modifier = Modifier.semantics { contentDescription = pauseDesc },
+        ) {
+            PauseIcon()
         }
     }
 }
 
 @Composable
+private fun InfoPill(iconColor: Color, iconText: String, content: @Composable () -> Unit) {
+    Row(
+        modifier = Modifier
+            .clip(RoundedCornerShape(24.dp))
+            .background(Color.White)
+            .padding(horizontal = 14.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(
+            modifier = Modifier
+                .size(26.dp)
+                .clip(CircleShape)
+                .background(iconColor),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(iconText, fontSize = 15.sp, color = Color.White, fontWeight = FontWeight.Bold)
+        }
+        Spacer(Modifier.width(8.dp))
+        content()
+    }
+}
+
+@Composable
+private fun CircleButton(
+    color: Color,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit,
+) {
+    Box(
+        modifier = modifier
+            .size(50.dp)
+            .clip(CircleShape)
+            .background(color)
+            .clickable(
+                interactionSource = remember { MutableInteractionSource() },
+                indication = null,
+                onClick = onClick,
+            ),
+        contentAlignment = Alignment.Center,
+    ) {
+        content()
+    }
+}
+
+@Composable
+private fun PauseOverlay(onResume: () -> Unit, onHome: () -> Unit) {
+    // Vollflächiges Overlay, fängt alle Klicks ab (Karten bleiben unantastbar).
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(Color(0xCC241B33))
+            .clickable(
+                interactionSource = remember { MutableInteractionSource() },
+                indication = null,
+                onClick = {},
+            ),
+        contentAlignment = Alignment.Center,
+    ) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            val resumeDesc = stringResource(R.string.cd_resume)
+            Box(
+                modifier = Modifier
+                    .size(120.dp)
+                    .clip(CircleShape)
+                    .background(MonsterColors[3])
+                    .clickable(onClick = onResume)
+                    .semantics { contentDescription = resumeDesc },
+                contentAlignment = Alignment.Center,
+            ) {
+                PlayTriangle()
+            }
+            Spacer(Modifier.size(24.dp))
+            val homeDesc = stringResource(R.string.cd_home)
+            Box(
+                modifier = Modifier
+                    .size(64.dp)
+                    .clip(CircleShape)
+                    .background(MonsterColors[5])
+                    .clickable(onClick = onHome)
+                    .semantics { contentDescription = homeDesc },
+                contentAlignment = Alignment.Center,
+            ) {
+                HomeIcon()
+            }
+        }
+    }
+}
+
+private fun formatTime(totalSeconds: Int): String {
+    val m = totalSeconds / 60
+    val s = totalSeconds % 60
+    return "%d:%02d".format(m, s)
+}
+
+@Composable
 private fun HomeIcon() {
-    androidx.compose.foundation.Canvas(modifier = Modifier.size(26.dp)) {
+    Canvas(modifier = Modifier.size(24.dp)) {
         val w = size.width
         val h = size.height
-        val roof = androidx.compose.ui.graphics.Path().apply {
+        val roof = Path().apply {
             moveTo(w * 0.5f, h * 0.1f)
             lineTo(w * 0.95f, h * 0.5f)
             lineTo(w * 0.05f, h * 0.5f)
@@ -124,8 +250,32 @@ private fun HomeIcon() {
         drawPath(roof, Color.White)
         drawRect(
             color = Color.White,
-            topLeft = androidx.compose.ui.geometry.Offset(w * 0.2f, h * 0.5f),
-            size = androidx.compose.ui.geometry.Size(w * 0.6f, h * 0.4f),
+            topLeft = Offset(w * 0.2f, h * 0.5f),
+            size = Size(w * 0.6f, h * 0.4f),
         )
+    }
+}
+
+@Composable
+private fun PauseIcon() {
+    Canvas(modifier = Modifier.size(22.dp)) {
+        val w = size.width
+        val h = size.height
+        val barW = w * 0.28f
+        drawRect(Color.White, topLeft = Offset(w * 0.14f, h * 0.1f), size = Size(barW, h * 0.8f))
+        drawRect(Color.White, topLeft = Offset(w * 0.58f, h * 0.1f), size = Size(barW, h * 0.8f))
+    }
+}
+
+@Composable
+private fun PlayTriangle() {
+    Canvas(modifier = Modifier.size(52.dp)) {
+        val path = Path().apply {
+            moveTo(size.width * 0.25f, size.height * 0.15f)
+            lineTo(size.width * 0.25f, size.height * 0.85f)
+            lineTo(size.width * 0.85f, size.height * 0.5f)
+            close()
+        }
+        drawPath(path, Color.White)
     }
 }

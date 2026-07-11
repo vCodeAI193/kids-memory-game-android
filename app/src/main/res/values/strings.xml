@@ -6,6 +6,16 @@
     <string name="difficulty_hard">Schwer</string>
     <string name="moves">Züge</string>
     <string name="play_again">Nochmal spielen</string>
+    <string name="new_record">Neuer Rekord!</string>
+    <string name="settings_title">Einstellungen</string>
+    <string name="setting_sound">Ton</string>
+    <string name="setting_music">Musik</string>
+    <string name="setting_haptics">Vibration</string>
     <string name="cd_card">Spielkarte</string>
     <string name="cd_monster">Monster</string>
+    <string name="cd_home">Zur Startseite</string>
+    <string name="cd_pause">Pause</string>
+    <string name="cd_resume">Weiterspielen</string>
+    <string name="cd_settings">Einstellungen</string>
+    <string name="cd_back">Zurück</string>
 </resources>

@@ -11,21 +11,19 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.windowsizeclass.WindowSizeClass
 import androidx.compose.material3.windowsizeclass.calculateWindowSizeClass
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.ui.Modifier
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.memomonster.game.model.Difficulty
 import com.memomonster.game.ui.screens.GameScreen
+import com.memomonster.game.ui.screens.SettingsScreen
 import com.memomonster.game.ui.screens.StartScreen
 import com.memomonster.game.ui.screens.WinScreen
 import com.memomonster.game.ui.theme.MemoMonsterTheme
 import com.memomonster.game.viewmodel.GameViewModel
-
-private enum class Screen { START, GAME, WIN }
+import com.memomonster.game.viewmodel.Screen
 
 class MainActivity : ComponentActivity() {
 
@@ -47,14 +45,20 @@ private fun MemoMonsterApp(
     windowSizeClass: WindowSizeClass,
     viewModel: GameViewModel = viewModel(),
 ) {
-    var screen by remember { mutableStateOf(Screen.START) }
     val state = viewModel.state
 
-    // Wechselt automatisch zum Gewinnbildschirm, sobald alle Paare gefunden sind.
-    LaunchedEffect(state.isWon) {
-        if (state.isWon) {
-            screen = Screen.WIN
+    // App-Lebenszyklus an die VM melden (Musik pausieren, Timer im Hintergrund stoppen).
+    val lifecycleOwner = LocalLifecycleOwner.current
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            when (event) {
+                Lifecycle.Event.ON_START -> viewModel.onAppStarted()
+                Lifecycle.Event.ON_STOP -> viewModel.onAppStopped()
+                else -> Unit
+            }
         }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
 
     Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
@@ -62,12 +66,11 @@ private fun MemoMonsterApp(
             .fillMaxSize()
             .padding(innerPadding)
 
-        when (screen) {
+        when (viewModel.screen) {
             Screen.START -> StartScreen(
-                onStart = { difficulty: Difficulty ->
-                    viewModel.newGame(difficulty)
-                    screen = Screen.GAME
-                },
+                onStart = viewModel::startGame,
+                highscores = viewModel.highscores,
+                onOpenSettings = viewModel::openSettings,
                 modifier = contentModifier,
             )
 
@@ -75,16 +78,27 @@ private fun MemoMonsterApp(
                 state = state,
                 windowSizeClass = windowSizeClass,
                 onCardClick = viewModel::onCardClicked,
-                onHome = { screen = Screen.START },
+                onTogglePause = viewModel::togglePause,
+                onHome = viewModel::goToStart,
                 modifier = contentModifier,
             )
 
             Screen.WIN -> WinScreen(
-                onPlayAgain = {
-                    viewModel.newGame()
-                    screen = Screen.GAME
-                },
-                onHome = { screen = Screen.START },
+                stars = state.starsEarned,
+                moves = state.moves,
+                elapsedSeconds = state.elapsedSeconds,
+                isNewRecord = state.isNewRecord,
+                onPlayAgain = viewModel::playAgain,
+                onHome = viewModel::goToStart,
+                modifier = contentModifier,
+            )
+
+            Screen.SETTINGS -> SettingsScreen(
+                settings = viewModel.settings,
+                onToggleSound = viewModel::toggleSound,
+                onToggleMusic = viewModel::toggleMusic,
+                onToggleHaptics = viewModel::toggleHaptics,
+                onBack = viewModel::goToStart,
                 modifier = contentModifier,
             )
         }

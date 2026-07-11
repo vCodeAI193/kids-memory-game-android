@@ -11,6 +11,9 @@ import com.memomonster.game.R
  */
 class SoundManager(context: Context) {
 
+    // Kann über die Einstellungen stummgeschaltet werden.
+    var enabled: Boolean = true
+
     private val soundPool: SoundPool = SoundPool.Builder()
         .setMaxStreams(3)
         .setAudioAttributes(
@@ -37,7 +40,7 @@ class SoundManager(context: Context) {
     fun playFlip() = play(flipSoundId, volume = 0.6f)
 
     private fun play(soundId: Int, volume: Float = 1f) {
-        if (soundId != 0) {
+        if (enabled && soundId != 0) {
             soundPool.play(soundId, volume, volume, 1, 0, 1f)
         }
     }
