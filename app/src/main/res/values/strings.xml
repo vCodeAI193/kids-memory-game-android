@@ -7,6 +7,8 @@
     <string name="moves">Züge</string>
     <string name="play_again">Nochmal spielen</string>
     <string name="new_record">Neuer Rekord!</string>
+    <string name="new_monsters">Neue Monster!</string>
+    <string name="collection_title">Sammelalbum</string>
     <string name="settings_title">Einstellungen</string>
     <string name="setting_sound">Ton</string>
     <string name="setting_music">Musik</string>
@@ -18,4 +20,8 @@
     <string name="cd_resume">Weiterspielen</string>
     <string name="cd_settings">Einstellungen</string>
     <string name="cd_back">Zurück</string>
+    <string name="cd_collection">Sammelalbum öffnen</string>
+    <string name="cd_one_player">Ein Spieler</string>
+    <string name="cd_two_players">Zwei Spieler</string>
+    <string name="cd_locked_monster">Noch nicht entdecktes Monster</string>
 </resources>

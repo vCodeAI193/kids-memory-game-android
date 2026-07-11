@@ -1,0 +1,86 @@
+package com.memomonster.game.ui.components
+
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.scale
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.memomonster.game.ui.theme.MonsterColors
+
+// Feste Monster-Avatare für Spieler 1 und 2 (in Game- und WinScreen identisch).
+val PlayerAvatarIds = listOf(0, 5)
+
+/**
+ * Pille mit Monster-Avatar und Paar-Zähler eines Spielers.
+ * Der aktive Spieler wird farbig umrandet und pulsiert leicht.
+ */
+@Composable
+fun PlayerPill(
+    playerIndex: Int,
+    score: Int,
+    active: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    val accent = MonsterColors[if (playerIndex == 0) 3 else 4]
+
+    val pulse = if (active) {
+        val transition = rememberInfiniteTransition(label = "playerPulse")
+        val value by transition.animateFloat(
+            initialValue = 1f,
+            targetValue = 1.06f,
+            animationSpec = infiniteRepeatable(
+                animation = tween(500),
+                repeatMode = RepeatMode.Reverse,
+            ),
+            label = "pulse",
+        )
+        value
+    } else {
+        1f
+    }
+
+    Row(
+        modifier = modifier
+            .scale(pulse)
+            .clip(RoundedCornerShape(24.dp))
+            .background(if (active) Color.White else Color(0xAAFFFFFF))
+            .border(
+                width = if (active) 3.dp else 1.dp,
+                color = if (active) accent else Color(0x22000000),
+                shape = RoundedCornerShape(24.dp),
+            )
+            .padding(horizontal = 12.dp, vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        MonsterFace(
+            monsterId = PlayerAvatarIds[playerIndex],
+            modifier = Modifier.size(34.dp),
+        )
+        Spacer(Modifier.width(6.dp))
+        Text(
+            text = score.toString(),
+            fontSize = 22.sp,
+            fontWeight = FontWeight.Black,
+            color = Color(0xFF3E2723),
+        )
+    }
+}

@@ -34,10 +34,17 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.runtime.key
 import com.memomonster.game.R
 import com.memomonster.game.model.GameState
 import com.memomonster.game.ui.components.GameGrid
+import com.memomonster.game.ui.components.PlayerPill
 import com.memomonster.game.ui.theme.MonsterColors
+import nl.dionsegijn.konfetti.compose.KonfettiView
+import nl.dionsegijn.konfetti.core.Party
+import nl.dionsegijn.konfetti.core.Position
+import nl.dionsegijn.konfetti.core.emitter.Emitter
+import java.util.concurrent.TimeUnit
 
 /**
  * Spielbildschirm: Kopfzeile mit Home-, Pause-Button, Timer und Züge-Zähler,
@@ -59,8 +66,7 @@ fun GameScreen(
                 .padding(top = 8.dp),
         ) {
             GameHeader(
-                moves = state.moves,
-                elapsedSeconds = state.elapsedSeconds,
+                state = state,
                 pauseEnabled = !state.isPreviewing && !state.isWon,
                 onTogglePause = onTogglePause,
                 onHome = onHome,
@@ -74,7 +80,18 @@ fun GameScreen(
                 windowSizeClass = windowSizeClass,
                 onCardClick = onCardClick,
                 modifier = Modifier.weight(1f),
+                shakingIds = state.shakingIds,
             )
+        }
+
+        // Mini-Konfetti-Burst bei Treffer-Serien (ab 2 in Folge).
+        if (state.celebrations > 0) {
+            key(state.celebrations) {
+                KonfettiView(
+                    modifier = Modifier.fillMaxSize(),
+                    parties = streakParty(),
+                )
+            }
         }
 
         if (state.isPaused) {
@@ -83,10 +100,29 @@ fun GameScreen(
     }
 }
 
+private fun streakParty(): List<Party> {
+    val colors = listOf(
+        0xFFF44336.toInt(),
+        0xFFFFC107.toInt(),
+        0xFF4CAF50.toInt(),
+        0xFF7C4DFF.toInt(),
+    )
+    return listOf(
+        Party(
+            speed = 8f,
+            maxSpeed = 25f,
+            damping = 0.9f,
+            spread = 360,
+            colors = colors,
+            emitter = Emitter(duration = 300, timeUnit = TimeUnit.MILLISECONDS).max(30),
+            position = Position.Relative(0.5, 0.35),
+        ),
+    )
+}
+
 @Composable
 private fun GameHeader(
-    moves: Int,
-    elapsedSeconds: Int,
+    state: GameState,
     pauseEnabled: Boolean,
     onTogglePause: () -> Unit,
     onHome: () -> Unit,
@@ -109,24 +145,30 @@ private fun GameHeader(
 
         Spacer(Modifier.weight(1f))
 
-        // Timer-Pille (mm:ss)
-        InfoPill(iconColor = MonsterColors[7], iconText = "⏱") {
-            Text(
-                text = formatTime(elapsedSeconds),
-                fontSize = 24.sp,
-                fontWeight = FontWeight.Black,
-                color = MaterialTheme.colorScheme.onBackground,
-            )
-        }
+        if (state.playerCount == 2) {
+            // Zwei Spieler: Pillen mit Avatar und Paar-Zähler, aktiver Spieler markiert.
+            PlayerPill(playerIndex = 0, score = state.playerScores[0], active = state.currentPlayer == 0)
+            PlayerPill(playerIndex = 1, score = state.playerScores[1], active = state.currentPlayer == 1)
+        } else {
+            // Timer-Pille (mm:ss)
+            InfoPill(iconColor = MonsterColors[7], iconText = "⏱") {
+                Text(
+                    text = formatTime(state.elapsedSeconds),
+                    fontSize = 24.sp,
+                    fontWeight = FontWeight.Black,
+                    color = MaterialTheme.colorScheme.onBackground,
+                )
+            }
 
-        // Züge-Zähler
-        InfoPill(iconColor = MonsterColors[1], iconText = "↺") {
-            Text(
-                text = moves.toString(),
-                fontSize = 24.sp,
-                fontWeight = FontWeight.Black,
-                color = MaterialTheme.colorScheme.onBackground,
-            )
+            // Züge-Zähler
+            InfoPill(iconColor = MonsterColors[1], iconText = "↺") {
+                Text(
+                    text = state.moves.toString(),
+                    fontSize = 24.sp,
+                    fontWeight = FontWeight.Black,
+                    color = MaterialTheme.colorScheme.onBackground,
+                )
+            }
         }
 
         val pauseDesc = stringResource(R.string.cd_pause)

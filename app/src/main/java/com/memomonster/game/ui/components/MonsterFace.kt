@@ -13,8 +13,10 @@ import kotlin.math.min
 
 /**
  * Zeichnet ein buntes Monster rein prozedural (ohne Bild-Assets).
- * Aus [monsterId] werden Farbe, Augenzahl, Horn- und Mundform abgeleitet,
- * sodass jedes Motiv eindeutig unterscheidbar ist.
+ * Aus [monsterId] werden Farbe, Körperform, Augenzahl, Horn- und Mundform
+ * abgeleitet, sodass jedes der 16 Motive eindeutig unterscheidbar ist:
+ * Farben wiederholen sich erst ab ID 10, und Paare mit gleicher Farbe
+ * (ID und ID+10) haben wegen `id % 3` immer unterschiedliche Körperformen.
  */
 @Composable
 fun MonsterFace(
@@ -24,19 +26,26 @@ fun MonsterFace(
     val color = MonsterColors[monsterId % MonsterColors.size]
     val variant = monsterId % 5
     val eyeCount = if (monsterId % 3 == 0) 3 else 2
+    val bodyShape = monsterId % 3
 
     Canvas(modifier = modifier) {
-        drawMonster(color = color, variant = variant, eyeCount = eyeCount)
+        drawMonster(color = color, variant = variant, eyeCount = eyeCount, bodyShape = bodyShape)
     }
 }
 
-private fun DrawScope.drawMonster(color: Color, variant: Int, eyeCount: Int) {
+private fun DrawScope.drawMonster(color: Color, variant: Int, eyeCount: Int, bodyShape: Int) {
     val s = min(size.width, size.height)
     val cx = size.width / 2f
     val cy = size.height / 2f
 
-    val bodyW = s * 0.62f
-    val bodyH = s * 0.62f
+    // Körperform: 0 = rund, 1 = eckig, 2 = hochovaler Körper
+    val bodyW = if (bodyShape == 2) s * 0.54f else s * 0.62f
+    val bodyH = if (bodyShape == 2) s * 0.72f else s * 0.62f
+    val cornerFactor = when (bodyShape) {
+        1 -> 0.18f
+        2 -> 0.50f
+        else -> 0.45f
+    }
     val bodyTop = cy - bodyH / 2f
     val bodyLeft = cx - bodyW / 2f
 
@@ -69,8 +78,8 @@ private fun DrawScope.drawMonster(color: Color, variant: Int, eyeCount: Int) {
         }
     }
 
-    // Runder Körper
-    drawRoundBody(bodyLeft, bodyTop, bodyW, bodyH, color)
+    // Körper (Form je nach bodyShape)
+    drawRoundBody(bodyLeft, bodyTop, bodyW, bodyH, color, cornerFactor)
 
     // Bäuchlein-Highlight
     drawCircle(
@@ -135,13 +144,21 @@ private fun DrawScope.drawMonster(color: Color, variant: Int, eyeCount: Int) {
     drawCircle(Color(0x33FF5252), radius = s * 0.05f, center = Offset(cx + bodyW * 0.30f, mouthY))
 }
 
-private fun DrawScope.drawRoundBody(left: Float, top: Float, w: Float, h: Float, color: Color) {
-    // Körper als abgerundetes Rechteck mit sehr großem Radius (fast oval).
+private fun DrawScope.drawRoundBody(
+    left: Float,
+    top: Float,
+    w: Float,
+    h: Float,
+    color: Color,
+    cornerFactor: Float,
+) {
+    // Körper als abgerundetes Rechteck; der Radius bestimmt die Form
+    // (klein = eckig, groß = fast oval).
     drawRoundRect(
         color = color,
         topLeft = Offset(left, top),
         size = Size(w, h),
-        cornerRadius = androidx.compose.ui.geometry.CornerRadius(w * 0.45f, h * 0.45f),
+        cornerRadius = androidx.compose.ui.geometry.CornerRadius(w * cornerFactor, h * cornerFactor),
     )
 }
 

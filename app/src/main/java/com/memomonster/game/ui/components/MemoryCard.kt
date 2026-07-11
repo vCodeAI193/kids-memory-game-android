@@ -2,6 +2,7 @@ package com.memomonster.game.ui.components
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.keyframes
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Box
@@ -42,6 +43,7 @@ fun MemoryCard(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     enterIndex: Int = 0,
+    isShaking: Boolean = false,
 ) {
     // 0f = Rückseite, 180f = Vorderseite
     val rotation by animateFloatAsState(
@@ -66,6 +68,27 @@ fun MemoryCard(
         )
     }
 
+    // Fehlversuch: kurzes Kopfschütteln (rotationZ-Keyframes).
+    val shake = remember { Animatable(0f) }
+    LaunchedEffect(isShaking) {
+        if (isShaking) {
+            shake.animateTo(
+                targetValue = 0f,
+                animationSpec = keyframes {
+                    durationMillis = 380
+                    0f at 0
+                    8f at 60
+                    -8f at 160
+                    6f at 250
+                    -4f at 320
+                    0f at 380
+                },
+            )
+        } else {
+            shake.snapTo(0f)
+        }
+    }
+
     val showFront = rotation > 90f
     val cardDesc = stringResource(R.string.cd_card)
 
@@ -80,6 +103,7 @@ fun MemoryCard(
                 scaleX = s
                 scaleY = s
                 rotationY = rotation
+                rotationZ = shake.value
                 cameraDistance = 12f * density
             }
             .semantics { contentDescription = cardDesc },

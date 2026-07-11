@@ -50,17 +50,20 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 
 /**
- * Startbildschirm: Titel, drei tanzende Monster, Schwierigkeitsauswahl mit
- * erreichten Bestwert-Sternen, ein großer Play-Button und ein Einstellungen-Zahnrad.
+ * Startbildschirm: Titel, drei tanzende Monster, Spielmodus-Umschalter (1/2 Spieler),
+ * Schwierigkeitsauswahl mit erreichten Bestwert-Sternen, ein großer Play-Button
+ * sowie Zugänge zum Sammelalbum und zu den Einstellungen.
  */
 @Composable
 fun StartScreen(
-    onStart: (Difficulty) -> Unit,
+    onStart: (Difficulty, Int) -> Unit,
     highscores: Map<Difficulty, Highscore>,
     onOpenSettings: () -> Unit,
+    onOpenCollection: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     var selected by remember { mutableStateOf(Difficulty.EASY) }
+    var players by remember { mutableStateOf(1) }
 
     Box(modifier = modifier.fillMaxSize()) {
         Column(
@@ -82,7 +85,15 @@ fun StartScreen(
                 textAlign = TextAlign.Center,
             )
 
-            Spacer(Modifier.height(40.dp))
+            Spacer(Modifier.height(32.dp))
+
+            // Spielmodus: allein oder zu zweit (Pass-and-Play).
+            Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                PlayerModeOption(playerCount = 1, isSelected = players == 1) { players = 1 }
+                PlayerModeOption(playerCount = 2, isSelected = players == 2) { players = 2 }
+            }
+
+            Spacer(Modifier.height(24.dp))
 
             // Schwierigkeitsauswahl inkl. erreichter Bestwert-Sterne.
             Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -94,9 +105,25 @@ fun StartScreen(
                     highscores[Difficulty.HARD]?.bestStars ?: 0) { selected = it }
             }
 
-            Spacer(Modifier.height(48.dp))
+            Spacer(Modifier.height(40.dp))
 
-            PlayButton(onClick = { onStart(selected) })
+            PlayButton(onClick = { onStart(selected, players) })
+        }
+
+        // Sammelalbum oben links.
+        val collectionDesc = stringResource(R.string.cd_collection)
+        Box(
+            modifier = Modifier
+                .align(Alignment.TopStart)
+                .padding(16.dp)
+                .size(52.dp)
+                .clip(CircleShape)
+                .background(Color(0x22000000))
+                .clickable { onOpenCollection() }
+                .semantics { contentDescription = collectionDesc },
+            contentAlignment = Alignment.Center,
+        ) {
+            MonsterFace(monsterId = 2, modifier = Modifier.size(38.dp))
         }
 
         // Einstellungen-Zahnrad oben rechts.
@@ -113,6 +140,39 @@ fun StartScreen(
             contentAlignment = Alignment.Center,
         ) {
             GearIcon()
+        }
+    }
+}
+
+/** Auswahlkachel für 1 oder 2 Spieler – dargestellt über Monster-Avatare. */
+@Composable
+private fun PlayerModeOption(
+    playerCount: Int,
+    isSelected: Boolean,
+    onSelect: () -> Unit,
+) {
+    val accent = MonsterColors[3]
+    val desc = stringResource(
+        if (playerCount == 1) R.string.cd_one_player else R.string.cd_two_players
+    )
+    Row(
+        modifier = Modifier
+            .clip(RoundedCornerShape(20.dp))
+            .background(if (isSelected) accent.copy(alpha = 0.15f) else Color(0x11000000))
+            .border(
+                width = if (isSelected) 4.dp else 2.dp,
+                color = if (isSelected) accent else Color(0x33000000),
+                shape = RoundedCornerShape(20.dp),
+            )
+            .clickable { onSelect() }
+            .padding(horizontal = 20.dp, vertical = 10.dp)
+            .semantics { contentDescription = desc },
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        MonsterFace(monsterId = 0, modifier = Modifier.size(36.dp))
+        if (playerCount == 2) {
+            MonsterFace(monsterId = 5, modifier = Modifier.size(36.dp))
         }
     }
 }

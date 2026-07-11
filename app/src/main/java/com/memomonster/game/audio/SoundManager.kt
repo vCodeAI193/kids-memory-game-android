@@ -27,6 +27,7 @@ class SoundManager(context: Context) {
     private val matchSoundId = loadSafely(context, R.raw.match)
     private val winSoundId = loadSafely(context, R.raw.win)
     private val flipSoundId = loadSafely(context, R.raw.flip)
+    private val failSoundId = loadSafely(context, R.raw.fail)
 
     private fun loadSafely(context: Context, resId: Int): Int =
         try {
@@ -35,13 +36,15 @@ class SoundManager(context: Context) {
             0
         }
 
-    fun playMatch() = play(matchSoundId)
+    /** Treffer-Sound; [rate] > 1 hebt die Tonhöhe (für Treffer-Serien). */
+    fun playMatch(rate: Float = 1f) = play(matchSoundId, rate = rate)
     fun playWin() = play(winSoundId)
     fun playFlip() = play(flipSoundId, volume = 0.6f)
+    fun playFail() = play(failSoundId, volume = 0.5f)
 
-    private fun play(soundId: Int, volume: Float = 1f) {
+    private fun play(soundId: Int, volume: Float = 1f, rate: Float = 1f) {
         if (enabled && soundId != 0) {
-            soundPool.play(soundId, volume, volume, 1, 0, 1f)
+            soundPool.play(soundId, volume, volume, 1, 0, rate.coerceIn(0.5f, 2f))
         }
     }
 

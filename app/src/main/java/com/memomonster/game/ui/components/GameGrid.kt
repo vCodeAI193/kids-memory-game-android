@@ -29,6 +29,7 @@ fun GameGrid(
     windowSizeClass: WindowSizeClass,
     onCardClick: (Int) -> Unit,
     modifier: Modifier = Modifier,
+    shakingIds: Set<Int> = emptySet(),
 ) {
     val isExpanded = windowSizeClass.widthSizeClass != WindowWidthSizeClass.Compact
 
@@ -54,6 +55,7 @@ fun GameGrid(
                     card = card,
                     onClick = { onCardClick(card.id) },
                     enterIndex = index,
+                    isShaking = card.id in shakingIds,
                 )
             }
         }

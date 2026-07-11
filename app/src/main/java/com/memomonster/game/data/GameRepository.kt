@@ -6,6 +6,7 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.memomonster.game.model.Difficulty
 import com.memomonster.game.model.GameSettings
@@ -49,6 +50,24 @@ class GameRepository(context: Context) {
 
     suspend fun setHapticsEnabled(enabled: Boolean) {
         store.edit { it[hapticsKey] = enabled }
+    }
+
+    // --- Sammelalbum ---------------------------------------------------------
+
+    private val unlockedKey = stringSetPreferencesKey("unlocked_monsters")
+
+    /** IDs aller bisher freigeschalteten Monster. */
+    val unlockedMonstersFlow: Flow<Set<Int>> = store.data.map { prefs ->
+        (prefs[unlockedKey] ?: emptySet()).mapNotNull { it.toIntOrNull() }.toSet()
+    }
+
+    /** Schaltet die übergebenen Monster dauerhaft frei (bereits bekannte bleiben erhalten). */
+    suspend fun unlockMonsters(ids: Set<Int>) {
+        if (ids.isEmpty()) return
+        store.edit { prefs ->
+            val current = prefs[unlockedKey] ?: emptySet()
+            prefs[unlockedKey] = current + ids.map { it.toString() }
+        }
     }
 
     // --- Bestwerte -----------------------------------------------------------

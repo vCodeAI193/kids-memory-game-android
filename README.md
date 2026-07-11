@@ -26,24 +26,34 @@ Bild-Assets erforderlich.
 
 ## Features
 
+- **1–2 Spieler (Pass-and-Play)**: Treffer = nochmal dran, Fehlversuch = Wechsel;
+  aktiver Spieler wird hervorgehoben, der WinScreen kürt den Sieger.
+- **Monster-Sammelalbum**: 16 einzigartige Monster; jede gewonnene Partie schaltet
+  ihre Monster dauerhaft frei. Album mit Silhouetten + Fragezeichen für Unentdeckte.
 - **Karten-Vorschau**: Zu Beginn zeigt das Spiel kurz alle Monster, dann werden
   die Karten verdeckt – hilft jüngeren Kindern beim Einprägen.
-- **Timer & Züge-Zähler**: Zeit (mm:ss) und Züge live in der Kopfzeile.
+- **Timer & Züge-Zähler**: Zeit (mm:ss) und Züge live in der Kopfzeile (1P-Modus).
 - **Pause**: Pause-Button mit Overlay; der Timer stoppt, im Hintergrund automatisch.
-- **Sternebewertung (1–3)**: fair und deterministisch anhand der Züge.
+- **Sternebewertung (1–3)**: fair und deterministisch anhand der Züge (1P-Modus).
 - **Bestwerte**: pro Schwierigkeitsgrad persistent gespeichert (Jetpack DataStore),
   „Neuer Rekord"-Hinweis, erreichte Sterne direkt auf dem StartScreen.
+- **Treffer-Serien**: steigende Tonhöhe und Mini-Konfetti ab zwei Treffern in Folge.
+- **Sanfte Fehlversuch-Rückmeldung**: Karten wackeln kurz, dazu ein leiser Ton.
 - **Einstellungen**: Umschalter für Ton, Hintergrundmusik und Vibration (persistent).
 - **Austeil-Animation** der Karten und **Rotation/Landscape** ohne Spielstandsverlust.
+- **Prozess-Tod-sicher**: Eine laufende Partie wird nach App-Kill pausiert
+  wiederhergestellt (SavedStateHandle).
 
 ## Screens
 
-1. **StartScreen** – Titel, hüpfende Monster, Schwierigkeitsauswahl mit Bestwert-Sternen,
-   Play-Button, Einstellungen-Zahnrad
-2. **GameScreen** – responsives Spielfeld mit Timer, Züge-Zähler, Pause und Home
-3. **WinScreen** – Konfetti, jubelnde Monster, Sterne, Kennzahlen (Züge/Zeit),
-   „Neuer Rekord"-Badge und „Nochmal spielen"-Button
+1. **StartScreen** – Titel, hüpfende Monster, 1/2-Spieler-Umschalter,
+   Schwierigkeitsauswahl mit Bestwert-Sternen, Play-Button, Album- und Einstellungs-Zugang
+2. **GameScreen** – responsives Spielfeld mit Timer/Züge-Zähler (1P) bzw.
+   Spieler-Pillen (2P), Pause und Home
+3. **WinScreen** – Konfetti, jubelnde Monster, Sterne + Kennzahlen (1P) bzw.
+   Endstand mit Sieger (2P), „Neue Monster!"-Reihe, „Nochmal spielen"-Button
 4. **SettingsScreen** – Ton / Musik / Vibration umschalten
+5. **CollectionScreen** – Sammelalbum mit Fortschritt (z. B. 9/16)
 
 ## Technik
 
@@ -73,7 +83,8 @@ app/src/main/java/com/memomonster/game/
 ├── data/
 │   └── GameRepository.kt        # DataStore: Einstellungen + Bestwerte
 ├── viewmodel/
-│   └── GameViewModel.kt         # Spiel, Navigation, Timer, Settings, Highscores
+│   └── GameViewModel.kt         # Spiel (1–2 Spieler), Navigation, Timer, Settings,
+│                                # Highscores, Album, Prozess-Tod-Restore
 ├── audio/
 │   ├── SoundManager.kt          # SoundPool-Wrapper (Effekte)
 │   └── MusicManager.kt          # MediaPlayer-Loop (Hintergrundmusik)
@@ -82,15 +93,17 @@ app/src/main/java/com/memomonster/game/
 └── ui/
     ├── theme/                   # Farben, Typografie, Material3-Theme
     ├── components/
-    │   ├── MonsterFace.kt       # prozedural gezeichnete Monster
-    │   ├── MemoryCard.kt        # Karte mit Flip- & Austeil-Animation
+    │   ├── MonsterFace.kt       # prozedural gezeichnete Monster (16 Motive)
+    │   ├── MemoryCard.kt        # Karte mit Flip-, Austeil- & Wackel-Animation
     │   ├── GameGrid.kt          # responsives Raster
-    │   └── StarRating.kt        # wiederverwendbare Sterne
+    │   ├── StarRating.kt        # wiederverwendbare Sterne
+    │   └── PlayerBadge.kt       # Spieler-Pillen (Avatar + Punkte)
     └── screens/
         ├── StartScreen.kt
         ├── GameScreen.kt
         ├── WinScreen.kt
-        └── SettingsScreen.kt
+        ├── SettingsScreen.kt
+        └── CollectionScreen.kt
 ```
 
 ## Bauen & Starten
@@ -106,3 +119,18 @@ echo "sdk.dir=/pfad/zum/Android/sdk" > local.properties
 ```
 
 Anschließend die App **Memo Monster** auf dem Gerät starten.
+
+## Manueller Testpfad
+
+1. **1P-Partie**: Vorschau → spielen → Fehlversuch wackelt + leiser Ton → zwei Treffer
+   in Folge lösen Mini-Konfetti mit steigender Tonhöhe aus → Gewinn zeigt Sterne,
+   Züge/Zeit, ggf. „Neuer Rekord!" und „Neue Monster!".
+2. **2P-Partie**: Umschalter auf zwei Monster → Treffer: gleicher Spieler bleibt dran,
+   Fehlversuch: Wechsel (aktive Pille pulsiert) → WinScreen zeigt Endstand + Sieger.
+3. **Album**: Nach einem Sieg füllt sich das Sammelalbum; Unentdeckte bleiben graue
+   Silhouetten mit Fragezeichen.
+4. **Pause/Hintergrund**: Pause-Overlay stoppt den Timer; App in den Hintergrund →
+   Musik und Timer pausieren.
+5. **Prozess-Tod**: Partie starten, App im Task-Manager beenden, neu öffnen →
+   Partie wird pausiert wiederhergestellt (offene Karten zugedreht).
+6. **Einstellungen**: Ton/Musik/Vibration einzeln aus- und wieder einschalten.

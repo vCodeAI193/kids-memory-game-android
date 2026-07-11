@@ -17,6 +17,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.memomonster.game.ui.screens.CollectionScreen
 import com.memomonster.game.ui.screens.GameScreen
 import com.memomonster.game.ui.screens.SettingsScreen
 import com.memomonster.game.ui.screens.StartScreen
@@ -71,6 +72,7 @@ private fun MemoMonsterApp(
                 onStart = viewModel::startGame,
                 highscores = viewModel.highscores,
                 onOpenSettings = viewModel::openSettings,
+                onOpenCollection = viewModel::openCollection,
                 modifier = contentModifier,
             )
 
@@ -88,6 +90,9 @@ private fun MemoMonsterApp(
                 moves = state.moves,
                 elapsedSeconds = state.elapsedSeconds,
                 isNewRecord = state.isNewRecord,
+                playerCount = state.playerCount,
+                playerScores = state.playerScores,
+                newlyUnlocked = state.newlyUnlocked,
                 onPlayAgain = viewModel::playAgain,
                 onHome = viewModel::goToStart,
                 modifier = contentModifier,
@@ -98,6 +103,13 @@ private fun MemoMonsterApp(
                 onToggleSound = viewModel::toggleSound,
                 onToggleMusic = viewModel::toggleMusic,
                 onToggleHaptics = viewModel::toggleHaptics,
+                onBack = viewModel::goToStart,
+                modifier = contentModifier,
+            )
+
+            Screen.COLLECTION -> CollectionScreen(
+                unlocked = viewModel.unlockedMonsters,
+                totalMonsters = viewModel.totalMonsters,
                 onBack = viewModel::goToStart,
                 modifier = contentModifier,
             )

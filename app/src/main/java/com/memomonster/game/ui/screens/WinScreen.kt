@@ -41,6 +41,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.memomonster.game.R
 import com.memomonster.game.ui.components.MonsterFace
+import com.memomonster.game.ui.components.PlayerPill
 import com.memomonster.game.ui.components.Star
 import com.memomonster.game.ui.theme.MonsterColors
 import com.memomonster.game.ui.theme.MonsterYellow
@@ -51,9 +52,10 @@ import nl.dionsegijn.konfetti.core.emitter.Emitter
 import java.util.concurrent.TimeUnit
 
 /**
- * Gewinnbildschirm: Konfettiregen, jubelnde Monster, Sternebewertung, die
- * Kennzahlen (Züge/Zeit), ein optionaler „Neuer Rekord"-Hinweis sowie ein
- * "Nochmal spielen"- und ein Home-Button.
+ * Gewinnbildschirm: Konfettiregen, jubelnde Monster, im 1-Spieler-Modus
+ * Sternebewertung + Kennzahlen (Züge/Zeit) + optionaler „Neuer Rekord"-Hinweis,
+ * im 2-Spieler-Modus der Endstand mit Sieger-Hervorhebung. Neu freigeschaltete
+ * Monster werden angezeigt. Dazu „Nochmal spielen"- und Home-Button.
  */
 @Composable
 fun WinScreen(
@@ -61,6 +63,9 @@ fun WinScreen(
     moves: Int,
     elapsedSeconds: Int,
     isNewRecord: Boolean,
+    playerCount: Int,
+    playerScores: List<Int>,
+    newlyUnlocked: Set<Int>,
     onPlayAgain: () -> Unit,
     onHome: () -> Unit,
     modifier: Modifier = Modifier,
@@ -77,19 +82,29 @@ fun WinScreen(
 
             Spacer(Modifier.height(24.dp))
 
-            WinStars(stars = stars)
+            if (playerCount == 2) {
+                // Endstand: Sieger-Pille hervorgehoben, bei Gleichstand beide.
+                TwoPlayerResult(playerScores = playerScores)
+            } else {
+                WinStars(stars = stars)
 
-            Spacer(Modifier.height(16.dp))
+                Spacer(Modifier.height(16.dp))
 
-            // Kennzahlen: Züge und Zeit.
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                StatPill(iconColor = MonsterColors[1], iconText = "↺", value = moves.toString())
-                StatPill(iconColor = MonsterColors[7], iconText = "⏱", value = formatTime(elapsedSeconds))
+                // Kennzahlen: Züge und Zeit.
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    StatPill(iconColor = MonsterColors[1], iconText = "↺", value = moves.toString())
+                    StatPill(iconColor = MonsterColors[7], iconText = "⏱", value = formatTime(elapsedSeconds))
+                }
+
+                if (isNewRecord) {
+                    Spacer(Modifier.height(16.dp))
+                    NewRecordBadge()
+                }
             }
 
-            if (isNewRecord) {
+            if (newlyUnlocked.isNotEmpty()) {
                 Spacer(Modifier.height(16.dp))
-                NewRecordBadge()
+                NewMonstersRow(monsterIds = newlyUnlocked)
             }
 
             Spacer(Modifier.height(40.dp))
@@ -119,6 +134,57 @@ fun WinScreen(
             modifier = Modifier.fillMaxSize(),
             parties = celebrationParties(),
         )
+    }
+}
+
+/** Endstand einer 2-Spieler-Partie: Sieger-Pille(n) mit Stern gekrönt. */
+@Composable
+private fun TwoPlayerResult(playerScores: List<Int>) {
+    val best = playerScores.max()
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(20.dp),
+        verticalAlignment = Alignment.Bottom,
+    ) {
+        playerScores.take(2).forEachIndexed { index, score ->
+            val isWinner = score == best
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                if (isWinner) {
+                    Star(filled = true, color = MonsterYellow, modifier = Modifier.size(36.dp))
+                    Spacer(Modifier.height(4.dp))
+                }
+                PlayerPill(
+                    playerIndex = index,
+                    score = score,
+                    active = isWinner,
+                    modifier = Modifier.scale(if (isWinner) 1.15f else 0.95f),
+                )
+            }
+        }
+    }
+}
+
+/** Reihe der mit diesem Sieg neu freigeschalteten Monster. */
+@Composable
+private fun NewMonstersRow(monsterIds: Set<Int>) {
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        Text(
+            text = stringResource(R.string.new_monsters),
+            fontSize = 18.sp,
+            fontWeight = FontWeight.Black,
+            color = MonsterColors[3],
+        )
+        Spacer(Modifier.height(8.dp))
+        Row(
+            modifier = Modifier
+                .clip(RoundedCornerShape(24.dp))
+                .background(Color(0x66FFFFFF))
+                .padding(horizontal = 16.dp, vertical = 8.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            monsterIds.sorted().take(6).forEach { id ->
+                MonsterFace(monsterId = id, modifier = Modifier.size(40.dp))
+            }
+        }
     }
 }
 

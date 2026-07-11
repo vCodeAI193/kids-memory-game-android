@@ -46,8 +46,22 @@ data class GameState(
     val isPaused: Boolean = false,
     // Kurze Anfangsvorschau: alle Karten offen, Eingabe gesperrt.
     val isPreviewing: Boolean = false,
-    // Beim Gewinn erreichte Sterne (1–3).
+    // Beim Gewinn erreichte Sterne (1–3), nur im 1-Spieler-Modus.
     val starsEarned: Int = 0,
-    // Beim Gewinn: neuer Bestwert für diesen Schwierigkeitsgrad erzielt.
+    // Beim Gewinn: neuer Bestwert für diesen Schwierigkeitsgrad erzielt (nur 1P).
     val isNewRecord: Boolean = false,
+    // Anzahl der Spieler (1 oder 2, Pass-and-Play).
+    val playerCount: Int = 1,
+    // Index des Spielers, der gerade dran ist (0 oder 1).
+    val currentPlayer: Int = 0,
+    // Gefundene Paare je Spieler.
+    val playerScores: List<Int> = listOf(0, 0),
+    // Treffer in Folge (Fehlversuch setzt zurück).
+    val streak: Int = 0,
+    // Zähler für Streak-Feiern; jede Erhöhung löst einen Mini-Konfetti-Burst aus.
+    val celebrations: Int = 0,
+    // Karten, die gerade wegen eines Fehlversuchs wackeln.
+    val shakingIds: Set<Int> = emptySet(),
+    // Mit diesem Sieg neu freigeschaltete Monster (für die Gewinn-Anzeige).
+    val newlyUnlocked: Set<Int> = emptySet(),
 )
