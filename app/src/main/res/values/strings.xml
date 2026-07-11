@@ -1,0 +1,11 @@
+<resources>
+    <string name="app_name">Memo Monster</string>
+    <string name="play">Spielen</string>
+    <string name="difficulty_easy">Leicht</string>
+    <string name="difficulty_medium">Mittel</string>
+    <string name="difficulty_hard">Schwer</string>
+    <string name="moves">Züge</string>
+    <string name="play_again">Nochmal spielen</string>
+    <string name="cd_card">Spielkarte</string>
+    <string name="cd_monster">Monster</string>
+</resources>
