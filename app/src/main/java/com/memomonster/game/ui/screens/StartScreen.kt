@@ -60,6 +60,7 @@ fun StartScreen(
     highscores: Map<Difficulty, Highscore>,
     onOpenSettings: () -> Unit,
     onOpenCollection: () -> Unit,
+    onOpenTrophies: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     var selected by remember { mutableStateOf(Difficulty.EASY) }
@@ -110,20 +111,38 @@ fun StartScreen(
             PlayButton(onClick = { onStart(selected, players) })
         }
 
-        // Sammelalbum oben links.
-        val collectionDesc = stringResource(R.string.cd_collection)
-        Box(
+        // Sammelalbum und Trophäen oben links.
+        Column(
             modifier = Modifier
                 .align(Alignment.TopStart)
-                .padding(16.dp)
-                .size(52.dp)
-                .clip(CircleShape)
-                .background(Color(0x22000000))
-                .clickable { onOpenCollection() }
-                .semantics { contentDescription = collectionDesc },
-            contentAlignment = Alignment.Center,
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            MonsterFace(monsterId = 2, modifier = Modifier.size(38.dp))
+            val collectionDesc = stringResource(R.string.cd_collection)
+            Box(
+                modifier = Modifier
+                    .size(52.dp)
+                    .clip(CircleShape)
+                    .background(Color(0x22000000))
+                    .clickable { onOpenCollection() }
+                    .semantics { contentDescription = collectionDesc },
+                contentAlignment = Alignment.Center,
+            ) {
+                MonsterFace(monsterId = 2, modifier = Modifier.size(38.dp))
+            }
+
+            val trophyDesc = stringResource(R.string.cd_trophies)
+            Box(
+                modifier = Modifier
+                    .size(52.dp)
+                    .clip(CircleShape)
+                    .background(Color(0x22000000))
+                    .clickable { onOpenTrophies() }
+                    .semantics { contentDescription = trophyDesc },
+                contentAlignment = Alignment.Center,
+            ) {
+                TrophyIcon()
+            }
         }
 
         // Einstellungen-Zahnrad oben rechts.
@@ -237,6 +256,43 @@ private fun DifficultyOption(
         Spacer(Modifier.height(10.dp))
         // Erreichte Bestwert-Sterne (grau, falls noch keine Runde gespielt).
         StarRow(filled = bestStars, total = 3, starSize = 16.dp, spacing = 3.dp)
+    }
+}
+
+@Composable
+private fun TrophyIcon() {
+    androidx.compose.foundation.Canvas(modifier = Modifier.size(28.dp)) {
+        val w = size.width
+        val h = size.height
+        val gold = Color(0xFFFFC107)
+        // Kelch
+        val cup = androidx.compose.ui.graphics.Path().apply {
+            moveTo(w * 0.25f, h * 0.12f)
+            lineTo(w * 0.75f, h * 0.12f)
+            lineTo(w * 0.68f, h * 0.55f)
+            quadraticBezierTo(w * 0.5f, h * 0.68f, w * 0.32f, h * 0.55f)
+            close()
+        }
+        drawPath(cup, gold)
+        // Henkel
+        val stroke = w * 0.07f
+        drawArc(
+            color = gold,
+            startAngle = -90f, sweepAngle = 180f, useCenter = false,
+            topLeft = Offset(w * 0.70f, h * 0.14f),
+            size = androidx.compose.ui.geometry.Size(w * 0.22f, h * 0.30f),
+            style = androidx.compose.ui.graphics.drawscope.Stroke(width = stroke),
+        )
+        drawArc(
+            color = gold,
+            startAngle = 90f, sweepAngle = 180f, useCenter = false,
+            topLeft = Offset(w * 0.08f, h * 0.14f),
+            size = androidx.compose.ui.geometry.Size(w * 0.22f, h * 0.30f),
+            style = androidx.compose.ui.graphics.drawscope.Stroke(width = stroke),
+        )
+        // Fuß
+        drawRect(gold, topLeft = Offset(w * 0.44f, h * 0.62f), size = androidx.compose.ui.geometry.Size(w * 0.12f, h * 0.16f))
+        drawRect(gold, topLeft = Offset(w * 0.3f, h * 0.78f), size = androidx.compose.ui.geometry.Size(w * 0.4f, h * 0.10f))
     }
 }
 

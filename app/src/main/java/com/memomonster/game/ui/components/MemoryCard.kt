@@ -22,6 +22,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -44,6 +45,7 @@ fun MemoryCard(
     modifier: Modifier = Modifier,
     enterIndex: Int = 0,
     isShaking: Boolean = false,
+    theme: Int = 0,
 ) {
     // 0f = Rückseite, 180f = Vorderseite
     val rotation by animateFloatAsState(
@@ -90,7 +92,13 @@ fun MemoryCard(
     }
 
     val showFront = rotation > 90f
-    val cardDesc = stringResource(R.string.cd_card)
+    // Dynamische Beschreibung für TalkBack: verdeckt / aufgedeckt / gefunden.
+    val monsterNumber = card.monsterId + 1
+    val cardDesc = when {
+        card.isMatched -> stringResource(R.string.cd_card_matched, monsterNumber)
+        card.isFaceUp -> stringResource(R.string.cd_card_revealed, monsterNumber)
+        else -> stringResource(R.string.cd_card_hidden)
+    }
 
     Card(
         modifier = modifier
@@ -131,7 +139,7 @@ fun MemoryCard(
                     CardFront(card = card)
                 }
             } else {
-                CardBack()
+                CardBack(theme = theme)
             }
         }
     }
@@ -166,7 +174,7 @@ private fun CardFront(card: CardModel) {
 }
 
 @Composable
-private fun CardBack() {
+private fun CardBack(theme: Int) {
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -174,18 +182,97 @@ private fun CardBack() {
         contentAlignment = Alignment.Center,
     ) {
         Canvas(modifier = Modifier.fillMaxSize()) {
+            drawCardBackTheme(theme)
+        }
+    }
+}
+
+/** Anzahl der verfügbaren Kartenrücken-Designs. */
+const val CARD_THEME_COUNT = 4
+
+/** Siege, die zum Freischalten des jeweiligen Themes nötig sind. */
+val CARD_THEME_WINS_REQUIRED = listOf(0, 3, 10, 20)
+
+/**
+ * Zeichnet einen Kartenrücken. Wird von der Spielkarte und den
+ * Mini-Vorschauen in den Einstellungen gemeinsam genutzt.
+ * 0 = Standard (lila), 1 = Sterne (grün), 2 = Regenbogen, 3 = Nachthimmel.
+ */
+fun DrawScope.drawCardBackTheme(theme: Int) {
+    val cx = size.width / 2f
+    val cy = size.height / 2f
+    val m = size.minDimension
+    when (theme) {
+        1 -> {
+            // Sterne auf grünem Verlauf
+            drawRect(
+                brush = Brush.linearGradient(
+                    colors = listOf(Color(0xFF2E7D32), Color(0xFF66BB6A)),
+                )
+            )
+            val positions = listOf(
+                Offset(0.30f, 0.28f), Offset(0.70f, 0.22f),
+                Offset(0.50f, 0.55f), Offset(0.26f, 0.75f), Offset(0.74f, 0.72f),
+            )
+            positions.forEach { p ->
+                drawStar(Offset(size.width * p.x, size.height * p.y), m * 0.09f, Color(0x66FFFFFF))
+            }
+        }
+        2 -> {
+            // Regenbogen-Streifen
+            val stripes = listOf(
+                Color(0xFFF44336), Color(0xFFFF9800), Color(0xFFFFEB3B),
+                Color(0xFF4CAF50), Color(0xFF2196F3), Color(0xFF7C4DFF),
+            )
+            val stripeH = size.height / stripes.size
+            stripes.forEachIndexed { i, c ->
+                drawRect(
+                    color = c,
+                    topLeft = Offset(0f, i * stripeH),
+                    size = androidx.compose.ui.geometry.Size(size.width, stripeH + 1f),
+                )
+            }
+        }
+        3 -> {
+            // Nachthimmel mit Mond und Sternen
+            drawRect(
+                brush = Brush.linearGradient(
+                    colors = listOf(Color(0xFF1A237E), Color(0xFF311B92)),
+                )
+            )
+            // Mond (Kreis mit ausgestanztem Kreis)
+            drawCircle(Color(0xFFFFF59D), radius = m * 0.16f, center = Offset(cx + m * 0.10f, cy - m * 0.16f))
+            drawCircle(Color(0xFF1A237E), radius = m * 0.13f, center = Offset(cx + m * 0.18f, cy - m * 0.22f))
+            listOf(
+                Offset(0.25f, 0.30f), Offset(0.30f, 0.68f), Offset(0.72f, 0.62f), Offset(0.60f, 0.82f),
+            ).forEach { p ->
+                drawCircle(Color(0x99FFFFFF), radius = m * 0.03f, center = Offset(size.width * p.x, size.height * p.y))
+            }
+        }
+        else -> {
+            // Standard: lila Verlauf mit drei Punkten
             drawRect(
                 brush = Brush.linearGradient(
                     colors = listOf(CardBackColor, CardBackAccent),
                 )
             )
-            // Verspieltes Fragezeichen-Ersatz: drei Punkte in Sternform.
-            val cx = size.width / 2f
-            val cy = size.height / 2f
-            val r = size.minDimension * 0.10f
+            val r = m * 0.10f
             drawCircle(Color(0x55FFFFFF), radius = r, center = Offset(cx, cy - r * 1.6f))
             drawCircle(Color(0x55FFFFFF), radius = r, center = Offset(cx - r * 1.5f, cy + r))
             drawCircle(Color(0x55FFFFFF), radius = r, center = Offset(cx + r * 1.5f, cy + r))
         }
     }
+}
+
+private fun DrawScope.drawStar(center: Offset, radius: Float, color: Color) {
+    val path = androidx.compose.ui.graphics.Path()
+    for (i in 0 until 10) {
+        val r = if (i % 2 == 0) radius else radius * 0.45f
+        val angle = -Math.PI / 2 + i * Math.PI / 5
+        val x = center.x + (r * Math.cos(angle)).toFloat()
+        val y = center.y + (r * Math.sin(angle)).toFloat()
+        if (i == 0) path.moveTo(x, y) else path.lineTo(x, y)
+    }
+    path.close()
+    drawPath(path, color)
 }

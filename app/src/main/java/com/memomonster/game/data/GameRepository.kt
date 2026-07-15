@@ -10,6 +10,7 @@ import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.memomonster.game.model.Difficulty
 import com.memomonster.game.model.GameSettings
+import com.memomonster.game.model.GameStats
 import com.memomonster.game.model.Highscore
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
@@ -50,6 +51,79 @@ class GameRepository(context: Context) {
 
     suspend fun setHapticsEnabled(enabled: Boolean) {
         store.edit { it[hapticsKey] = enabled }
+    }
+
+    // --- Kartenrücken-Theme ----------------------------------------------------
+
+    private val themeKey = intPreferencesKey("card_theme")
+
+    val selectedThemeFlow: Flow<Int> = store.data.map { it[themeKey] ?: 0 }
+
+    suspend fun setCardTheme(theme: Int) {
+        store.edit { it[themeKey] = theme }
+    }
+
+    // --- Tutorial ----------------------------------------------------------------
+
+    private val tutorialKey = booleanPreferencesKey("tutorial_seen")
+
+    val tutorialSeenFlow: Flow<Boolean> = store.data.map { it[tutorialKey] ?: false }
+
+    suspend fun setTutorialSeen() {
+        store.edit { it[tutorialKey] = true }
+    }
+
+    // --- Statistiken ---------------------------------------------------------
+
+    private val gamesStartedKey = intPreferencesKey("stat_games_started")
+    private val gamesWonKey = intPreferencesKey("stat_games_won")
+    private val winsEasyKey = intPreferencesKey("stat_wins_easy")
+    private val winsMediumKey = intPreferencesKey("stat_wins_medium")
+    private val winsHardKey = intPreferencesKey("stat_wins_hard")
+    private val perfectWinsKey = intPreferencesKey("stat_perfect_wins")
+    private val twoPlayerWinsKey = intPreferencesKey("stat_two_player_wins")
+    private val fastestWinKey = intPreferencesKey("stat_fastest_win_seconds")
+
+    val statsFlow: Flow<GameStats> = store.data.map { prefs ->
+        GameStats(
+            gamesStarted = prefs[gamesStartedKey] ?: 0,
+            gamesWon = prefs[gamesWonKey] ?: 0,
+            winsEasy = prefs[winsEasyKey] ?: 0,
+            winsMedium = prefs[winsMediumKey] ?: 0,
+            winsHard = prefs[winsHardKey] ?: 0,
+            perfectWins = prefs[perfectWinsKey] ?: 0,
+            twoPlayerWins = prefs[twoPlayerWinsKey] ?: 0,
+            fastestWinSeconds = prefs[fastestWinKey] ?: 0,
+        )
+    }
+
+    suspend fun recordGameStarted() {
+        store.edit { it[gamesStartedKey] = (it[gamesStartedKey] ?: 0) + 1 }
+    }
+
+    /** Erfasst einen Sieg mit allen abgeleiteten Zählern in einem Schreibvorgang. */
+    suspend fun recordWin(difficulty: Difficulty, playerCount: Int, seconds: Int, stars: Int) {
+        store.edit { prefs ->
+            prefs[gamesWonKey] = (prefs[gamesWonKey] ?: 0) + 1
+            val diffKey = when (difficulty) {
+                Difficulty.EASY -> winsEasyKey
+                Difficulty.MEDIUM -> winsMediumKey
+                Difficulty.HARD -> winsHardKey
+            }
+            prefs[diffKey] = (prefs[diffKey] ?: 0) + 1
+            if (playerCount == 2) {
+                prefs[twoPlayerWinsKey] = (prefs[twoPlayerWinsKey] ?: 0) + 1
+            } else {
+                // Sterne und Bestzeit gelten nur für den 1-Spieler-Modus.
+                if (stars >= 3) {
+                    prefs[perfectWinsKey] = (prefs[perfectWinsKey] ?: 0) + 1
+                }
+                val fastest = prefs[fastestWinKey] ?: 0
+                if (seconds > 0 && (fastest == 0 || seconds < fastest)) {
+                    prefs[fastestWinKey] = seconds
+                }
+            }
+        }
     }
 
     // --- Sammelalbum ---------------------------------------------------------

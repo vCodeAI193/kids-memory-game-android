@@ -15,13 +15,14 @@ import com.memomonster.game.model.Card
 import com.memomonster.game.model.Difficulty
 import com.memomonster.game.model.GameSettings
 import com.memomonster.game.model.GameState
+import com.memomonster.game.model.GameStats
 import com.memomonster.game.model.Highscore
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 /** Sichtbarer Bildschirm – in der VM gehalten, damit er Rotation übersteht. */
-enum class Screen { START, GAME, WIN, SETTINGS, COLLECTION }
+enum class Screen { START, GAME, WIN, SETTINGS, COLLECTION, TROPHIES }
 
 /**
  * Steuert eine Memory-Partie sowie Navigation, Timer, Einstellungen, Bestwerte
@@ -53,6 +54,20 @@ class GameViewModel(
 
     var unlockedMonsters by mutableStateOf<Set<Int>>(emptySet())
         private set
+
+    var stats by mutableStateOf(GameStats())
+        private set
+
+    var selectedTheme by mutableStateOf(0)
+        private set
+
+    // Vorbelegt mit true, damit das Tutorial nicht kurz aufblitzt,
+    // bevor der persistierte Wert geladen ist.
+    private var tutorialSeen by mutableStateOf(true)
+
+    /** Tutorial nur im Spiel und nur, solange es noch nie geschlossen wurde. */
+    val showTutorial: Boolean
+        get() = screen == Screen.GAME && !tutorialSeen
 
     // Anzahl der insgesamt verfügbaren Monstermotive (= Umfang des Sammelalbums).
     val totalMonsters = 16
@@ -87,6 +102,18 @@ class GameViewModel(
         // Sammelalbum beobachten.
         viewModelScope.launch {
             repository.unlockedMonstersFlow.collect { unlockedMonsters = it }
+        }
+        // Statistiken beobachten.
+        viewModelScope.launch {
+            repository.statsFlow.collect { stats = it }
+        }
+        // Gewähltes Kartenrücken-Theme beobachten.
+        viewModelScope.launch {
+            repository.selectedThemeFlow.collect { selectedTheme = it }
+        }
+        // Tutorial-Status beobachten.
+        viewModelScope.launch {
+            repository.tutorialSeenFlow.collect { tutorialSeen = it }
         }
     }
 
@@ -123,6 +150,8 @@ class GameViewModel(
 
     fun openCollection() = navigate(Screen.COLLECTION)
 
+    fun openTrophies() = navigate(Screen.TROPHIES)
+
     // --- Spielaufbau ---------------------------------------------------------
 
     /** Startet eine neue Partie: mischen, kurz alle Karten zeigen, dann Timer starten. */
@@ -148,6 +177,8 @@ class GameViewModel(
             )
         )
 
+        viewModelScope.launch { repository.recordGameStarted() }
+
         previewJob = viewModelScope.launch {
             delay(previewMillis)
             updateState(
@@ -169,7 +200,7 @@ class GameViewModel(
                 delay(1000)
                 val s = state
                 val running = screen == Screen.GAME && !s.isPaused &&
-                    !s.isWon && !s.isPreviewing && appInForeground
+                    !s.isWon && !s.isPreviewing && appInForeground && !showTutorial
                 if (running) {
                     updateState(s.copy(elapsedSeconds = s.elapsedSeconds + 1))
                 }
@@ -185,12 +216,13 @@ class GameViewModel(
     // --- Spielzüge -----------------------------------------------------------
 
     fun onCardClicked(cardId: Int) {
-        if (busy || state.isPreviewing || state.isPaused) return
+        if (busy || state.isPreviewing || state.isPaused || showTutorial) return
 
         val card = state.cards.firstOrNull { it.id == cardId } ?: return
         if (card.isFaceUp || card.isMatched) return
 
-        soundManager.playFlip()
+        // Jedes Monster hat seine eigene „Stimme" beim Aufdecken.
+        soundManager.playVoice(card.monsterId)
         flip(cardId, faceUp = true)
 
         val first = firstFlippedId
@@ -274,11 +306,13 @@ class GameViewModel(
             if (s.playerCount == 1) {
                 val stars = s.difficulty.starsForMoves(s.moves)
                 val isRecord = repository.submitResult(s.difficulty, s.moves, s.elapsedSeconds, stars)
+                repository.recordWin(s.difficulty, s.playerCount, s.elapsedSeconds, stars)
                 updateState(
                     state.copy(isWon = true, starsEarned = stars, isNewRecord = isRecord, newlyUnlocked = newly)
                 )
             } else {
                 // Im 2-Spieler-Modus gibt es keine Rekorde/Sterne, nur den Endstand.
+                repository.recordWin(s.difficulty, s.playerCount, s.elapsedSeconds, stars = 0)
                 updateState(state.copy(isWon = true, newlyUnlocked = newly))
             }
             navigate(Screen.WIN)
@@ -290,6 +324,11 @@ class GameViewModel(
     fun toggleSound() = viewModelScope.launch { repository.setSoundEnabled(!settings.soundEnabled) }
     fun toggleMusic() = viewModelScope.launch { repository.setMusicEnabled(!settings.musicEnabled) }
     fun toggleHaptics() = viewModelScope.launch { repository.setHapticsEnabled(!settings.hapticsEnabled) }
+    fun selectCardTheme(theme: Int) = viewModelScope.launch { repository.setCardTheme(theme) }
+
+    // --- Tutorial --------------------------------------------------------------
+
+    fun dismissTutorial() = viewModelScope.launch { repository.setTutorialSeen() }
 
     // --- Lebenszyklus --------------------------------------------------------
 

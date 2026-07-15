@@ -28,6 +28,7 @@ class SoundManager(context: Context) {
     private val winSoundId = loadSafely(context, R.raw.win)
     private val flipSoundId = loadSafely(context, R.raw.flip)
     private val failSoundId = loadSafely(context, R.raw.fail)
+    private val voiceSoundId = loadSafely(context, R.raw.voice)
 
     private fun loadSafely(context: Context, resId: Int): Int =
         try {
@@ -41,6 +42,13 @@ class SoundManager(context: Context) {
     fun playWin() = play(winSoundId)
     fun playFlip() = play(flipSoundId, volume = 0.6f)
     fun playFail() = play(failSoundId, volume = 0.5f)
+
+    /**
+     * „Stimme" eines Monsters beim Aufdecken: dasselbe Sample, aber pro Monster
+     * eine andere Tonhöhe über die Abspielrate (16 unterscheidbare Stimmen).
+     */
+    fun playVoice(monsterId: Int) =
+        play(voiceSoundId, volume = 0.7f, rate = 0.7f + 0.07f * monsterId)
 
     private fun play(soundId: Int, volume: Float = 1f, rate: Float = 1f) {
         if (enabled && soundId != 0) {

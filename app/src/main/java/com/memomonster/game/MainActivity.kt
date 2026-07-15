@@ -21,6 +21,7 @@ import com.memomonster.game.ui.screens.CollectionScreen
 import com.memomonster.game.ui.screens.GameScreen
 import com.memomonster.game.ui.screens.SettingsScreen
 import com.memomonster.game.ui.screens.StartScreen
+import com.memomonster.game.ui.screens.TrophyScreen
 import com.memomonster.game.ui.screens.WinScreen
 import com.memomonster.game.ui.theme.MemoMonsterTheme
 import com.memomonster.game.viewmodel.GameViewModel
@@ -73,6 +74,7 @@ private fun MemoMonsterApp(
                 highscores = viewModel.highscores,
                 onOpenSettings = viewModel::openSettings,
                 onOpenCollection = viewModel::openCollection,
+                onOpenTrophies = viewModel::openTrophies,
                 modifier = contentModifier,
             )
 
@@ -83,6 +85,9 @@ private fun MemoMonsterApp(
                 onTogglePause = viewModel::togglePause,
                 onHome = viewModel::goToStart,
                 modifier = contentModifier,
+                theme = viewModel.selectedTheme,
+                showTutorial = viewModel.showTutorial,
+                onDismissTutorial = viewModel::dismissTutorial,
             )
 
             Screen.WIN -> WinScreen(
@@ -100,6 +105,9 @@ private fun MemoMonsterApp(
 
             Screen.SETTINGS -> SettingsScreen(
                 settings = viewModel.settings,
+                selectedTheme = viewModel.selectedTheme,
+                gamesWon = viewModel.stats.gamesWon,
+                onSelectTheme = viewModel::selectCardTheme,
                 onToggleSound = viewModel::toggleSound,
                 onToggleMusic = viewModel::toggleMusic,
                 onToggleHaptics = viewModel::toggleHaptics,
@@ -110,6 +118,15 @@ private fun MemoMonsterApp(
             Screen.COLLECTION -> CollectionScreen(
                 unlocked = viewModel.unlockedMonsters,
                 totalMonsters = viewModel.totalMonsters,
+                onBack = viewModel::goToStart,
+                modifier = contentModifier,
+            )
+
+            Screen.TROPHIES -> TrophyScreen(
+                stats = viewModel.stats,
+                unlockedMonsterCount = viewModel.unlockedMonsters.size,
+                totalMonsters = viewModel.totalMonsters,
+                highscores = viewModel.highscores,
                 onBack = viewModel::goToStart,
                 modifier = contentModifier,
             )

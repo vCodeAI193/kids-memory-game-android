@@ -34,17 +34,28 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.foundation.border
+import androidx.compose.ui.draw.alpha
 import com.memomonster.game.R
 import com.memomonster.game.model.GameSettings
+import com.memomonster.game.ui.components.CARD_THEME_COUNT
+import com.memomonster.game.ui.components.CARD_THEME_WINS_REQUIRED
+import com.memomonster.game.ui.components.Star
+import com.memomonster.game.ui.components.drawCardBackTheme
+import com.memomonster.game.ui.components.grayscale
 import com.memomonster.game.ui.theme.MonsterColors
+import com.memomonster.game.ui.theme.MonsterYellow
 
 /**
- * Einstellungen: Umschalter für Ton, Musik und Haptik. Für Eltern gedacht,
- * daher mit Text-Labels und großen, klaren Schaltern.
+ * Einstellungen: Umschalter für Ton, Musik und Haptik sowie die Auswahl des
+ * Kartenrücken-Themes. Für Eltern gedacht, daher mit Text-Labels.
  */
 @Composable
 fun SettingsScreen(
     settings: GameSettings,
+    selectedTheme: Int,
+    gamesWon: Int,
+    onSelectTheme: (Int) -> Unit,
     onToggleSound: () -> Unit,
     onToggleMusic: () -> Unit,
     onToggleHaptics: () -> Unit,
@@ -105,6 +116,78 @@ fun SettingsScreen(
             checked = settings.hapticsEnabled,
             onToggle = onToggleHaptics,
         ) { VibrationIcon() }
+
+        Spacer(Modifier.size(24.dp))
+
+        // Kartenrücken-Theme: Mini-Vorschauen, gesperrte grau mit Siegzahl.
+        Text(
+            text = stringResource(R.string.setting_card_theme),
+            fontSize = 20.sp,
+            fontWeight = FontWeight.Bold,
+            color = MaterialTheme.colorScheme.onBackground,
+        )
+        Spacer(Modifier.size(12.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            repeat(CARD_THEME_COUNT) { theme ->
+                ThemePreview(
+                    theme = theme,
+                    isSelected = theme == selectedTheme,
+                    isUnlocked = gamesWon >= CARD_THEME_WINS_REQUIRED[theme],
+                    winsRequired = CARD_THEME_WINS_REQUIRED[theme],
+                    onSelect = { onSelectTheme(theme) },
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun ThemePreview(
+    theme: Int,
+    isSelected: Boolean,
+    isUnlocked: Boolean,
+    winsRequired: Int,
+    onSelect: () -> Unit,
+) {
+    val desc = stringResource(R.string.cd_card_theme, theme + 1)
+    Column(
+        modifier = Modifier
+            // Mindestens 48 dp Klickfläche für gute Bedienbarkeit.
+            .clip(RoundedCornerShape(14.dp))
+            .clickable(enabled = isUnlocked) { onSelect() }
+            .border(
+                width = if (isSelected) 4.dp else 1.dp,
+                color = if (isSelected) MonsterColors[3] else Color(0x22000000),
+                shape = RoundedCornerShape(14.dp),
+            )
+            .padding(8.dp)
+            .semantics { contentDescription = desc },
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        val previewModifier = if (isUnlocked) Modifier else Modifier.grayscale().alpha(0.4f)
+        Box(
+            modifier = previewModifier
+                .size(width = 44.dp, height = 58.dp)
+                .clip(RoundedCornerShape(8.dp)),
+        ) {
+            Canvas(modifier = Modifier.fillMaxSize()) {
+                drawCardBackTheme(theme)
+            }
+        }
+        if (!isUnlocked) {
+            Spacer(Modifier.size(4.dp))
+            // Benötigte Siege bis zur Freischaltung.
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Star(filled = true, color = MonsterYellow, modifier = Modifier.size(14.dp))
+                Spacer(Modifier.width(3.dp))
+                Text(
+                    text = winsRequired.toString(),
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onBackground,
+                )
+            }
+        }
     }
 }
 

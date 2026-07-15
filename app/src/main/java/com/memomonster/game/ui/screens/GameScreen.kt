@@ -39,6 +39,7 @@ import com.memomonster.game.R
 import com.memomonster.game.model.GameState
 import com.memomonster.game.ui.components.GameGrid
 import com.memomonster.game.ui.components.PlayerPill
+import com.memomonster.game.ui.components.TutorialOverlay
 import com.memomonster.game.ui.theme.MonsterColors
 import nl.dionsegijn.konfetti.compose.KonfettiView
 import nl.dionsegijn.konfetti.core.Party
@@ -58,6 +59,9 @@ fun GameScreen(
     onTogglePause: () -> Unit,
     onHome: () -> Unit,
     modifier: Modifier = Modifier,
+    theme: Int = 0,
+    showTutorial: Boolean = false,
+    onDismissTutorial: () -> Unit = {},
 ) {
     Box(modifier = modifier.fillMaxSize()) {
         Column(
@@ -81,6 +85,7 @@ fun GameScreen(
                 onCardClick = onCardClick,
                 modifier = Modifier.weight(1f),
                 shakingIds = state.shakingIds,
+                theme = theme,
             )
         }
 
@@ -96,6 +101,11 @@ fun GameScreen(
 
         if (state.isPaused) {
             PauseOverlay(onResume = onTogglePause, onHome = onHome)
+        }
+
+        // Textfreies Tutorial beim allerersten Spiel.
+        if (showTutorial) {
+            TutorialOverlay(onDismiss = onDismissTutorial)
         }
     }
 }
@@ -147,11 +157,28 @@ private fun GameHeader(
 
         if (state.playerCount == 2) {
             // Zwei Spieler: Pillen mit Avatar und Paar-Zähler, aktiver Spieler markiert.
-            PlayerPill(playerIndex = 0, score = state.playerScores[0], active = state.currentPlayer == 0)
-            PlayerPill(playerIndex = 1, score = state.playerScores[1], active = state.currentPlayer == 1)
+            val p1Desc = stringResource(R.string.cd_player_score, 1, state.playerScores[0])
+            val p2Desc = stringResource(R.string.cd_player_score, 2, state.playerScores[1])
+            PlayerPill(
+                playerIndex = 0,
+                score = state.playerScores[0],
+                active = state.currentPlayer == 0,
+                modifier = Modifier.semantics { contentDescription = p1Desc },
+            )
+            PlayerPill(
+                playerIndex = 1,
+                score = state.playerScores[1],
+                active = state.currentPlayer == 1,
+                modifier = Modifier.semantics { contentDescription = p2Desc },
+            )
         } else {
             // Timer-Pille (mm:ss)
-            InfoPill(iconColor = MonsterColors[7], iconText = "⏱") {
+            val timeDesc = stringResource(R.string.cd_elapsed_time, formatTime(state.elapsedSeconds))
+            InfoPill(
+                iconColor = MonsterColors[7],
+                iconText = "⏱",
+                modifier = Modifier.semantics { contentDescription = timeDesc },
+            ) {
                 Text(
                     text = formatTime(state.elapsedSeconds),
                     fontSize = 24.sp,
@@ -161,7 +188,12 @@ private fun GameHeader(
             }
 
             // Züge-Zähler
-            InfoPill(iconColor = MonsterColors[1], iconText = "↺") {
+            val movesDesc = stringResource(R.string.cd_move_count, state.moves)
+            InfoPill(
+                iconColor = MonsterColors[1],
+                iconText = "↺",
+                modifier = Modifier.semantics { contentDescription = movesDesc },
+            ) {
                 Text(
                     text = state.moves.toString(),
                     fontSize = 24.sp,
@@ -183,9 +215,14 @@ private fun GameHeader(
 }
 
 @Composable
-private fun InfoPill(iconColor: Color, iconText: String, content: @Composable () -> Unit) {
+private fun InfoPill(
+    iconColor: Color,
+    iconText: String,
+    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit,
+) {
     Row(
-        modifier = Modifier
+        modifier = modifier
             .clip(RoundedCornerShape(24.dp))
             .background(Color.White)
             .padding(horizontal = 14.dp, vertical = 8.dp),
@@ -214,7 +251,7 @@ private fun CircleButton(
 ) {
     Box(
         modifier = modifier
-            .size(50.dp)
+            .size(52.dp)
             .clip(CircleShape)
             .background(color)
             .clickable(

@@ -39,8 +39,19 @@ Bild-Assets erforderlich.
   „Neuer Rekord"-Hinweis, erreichte Sterne direkt auf dem StartScreen.
 - **Treffer-Serien**: steigende Tonhöhe und Mini-Konfetti ab zwei Treffern in Folge.
 - **Sanfte Fehlversuch-Rückmeldung**: Karten wackeln kurz, dazu ein leiser Ton.
+- **Erfolge & Statistiken**: acht Abzeichen (z. B. erster Sieg, perfektes Spiel,
+  alle Monster) plus Statistiken (Partien, Siege, Bestzeit) auf dem Trophäen-Screen.
+- **Karten-Themes**: vier Kartenrücken-Designs (Standard, Sterne, Regenbogen,
+  Nachthimmel), freigeschaltet über Gesamtsiege (0/3/10/20), Auswahl in den Einstellungen.
+- **Tutorial**: textfreie Anleitung beim allerersten Spiel – eine animierte Hand
+  deckt ein Beispielpaar auf.
+- **Monster-Stimmen**: jedes Monster hat beim Aufdecken seine eigene Tonhöhe
+  (ein Sample, 16 Stimmen über die SoundPool-Rate).
 - **Einstellungen**: Umschalter für Ton, Hintergrundmusik und Vibration (persistent).
-- **Austeil-Animation** der Karten und **Rotation/Landscape** ohne Spielstandsverlust.
+- **Austeil-Animation** der Karten und **Rotation/Landscape** ohne Spielstandsverlust;
+  im Querformat ordnet sich das Feld in zwei Reihen an (kein Scrollen).
+- **Barrierefreiheit**: TalkBack liest den Kartenzustand (verdeckt/aufgedeckt/gefunden)
+  sowie Timer, Züge und Spielerstände vor.
 - **Prozess-Tod-sicher**: Eine laufende Partie wird nach App-Kill pausiert
   wiederhergestellt (SavedStateHandle).
 
@@ -52,8 +63,9 @@ Bild-Assets erforderlich.
    Spieler-Pillen (2P), Pause und Home
 3. **WinScreen** – Konfetti, jubelnde Monster, Sterne + Kennzahlen (1P) bzw.
    Endstand mit Sieger (2P), „Neue Monster!"-Reihe, „Nochmal spielen"-Button
-4. **SettingsScreen** – Ton / Musik / Vibration umschalten
+4. **SettingsScreen** – Ton / Musik / Vibration umschalten + Kartenrücken wählen
 5. **CollectionScreen** – Sammelalbum mit Fortschritt (z. B. 9/16)
+6. **TrophyScreen** – Statistiken und acht Erfolgs-Abzeichen
 
 ## Technik
 
@@ -79,6 +91,8 @@ app/src/main/java/com/memomonster/game/
 │   ├── Card.kt                  # Datenmodell einer Karte
 │   ├── GameState.kt             # Spielzustand + Difficulty (inkl. Sterne-Logik)
 │   ├── GameSettings.kt          # Ton/Musik/Haptik-Einstellungen
+│   ├── GameStats.kt             # Spielstatistiken
+│   ├── Achievement.kt           # Erfolge (aus Stats/Album/Bestwerten abgeleitet)
 │   └── Highscore.kt             # Bestwert pro Schwierigkeitsgrad
 ├── data/
 │   └── GameRepository.kt        # DataStore: Einstellungen + Bestwerte
@@ -95,15 +109,19 @@ app/src/main/java/com/memomonster/game/
     ├── components/
     │   ├── MonsterFace.kt       # prozedural gezeichnete Monster (16 Motive)
     │   ├── MemoryCard.kt        # Karte mit Flip-, Austeil- & Wackel-Animation
-    │   ├── GameGrid.kt          # responsives Raster
+    │   │                        # + 4 Kartenrücken-Themes
+    │   ├── GameGrid.kt          # responsives Raster (Portrait + Landscape)
     │   ├── StarRating.kt        # wiederverwendbare Sterne
-    │   └── PlayerBadge.kt       # Spieler-Pillen (Avatar + Punkte)
+    │   ├── PlayerBadge.kt       # Spieler-Pillen (Avatar + Punkte)
+    │   ├── TutorialOverlay.kt   # textfreie Anleitung mit animierter Hand
+    │   └── Grayscale.kt         # Silhouetten-Effekt (Album, Erfolge, Themes)
     └── screens/
         ├── StartScreen.kt
         ├── GameScreen.kt
         ├── WinScreen.kt
         ├── SettingsScreen.kt
-        └── CollectionScreen.kt
+        ├── CollectionScreen.kt
+        └── TrophyScreen.kt
 ```
 
 ## Bauen & Starten
@@ -134,3 +152,15 @@ Anschließend die App **Memo Monster** auf dem Gerät starten.
 5. **Prozess-Tod**: Partie starten, App im Task-Manager beenden, neu öffnen →
    Partie wird pausiert wiederhergestellt (offene Karten zugedreht).
 6. **Einstellungen**: Ton/Musik/Vibration einzeln aus- und wieder einschalten.
+7. **Tutorial**: Bei frischer Installation zeigt das erste Spiel die animierte
+   Anleitung; nach dem Schließen erscheint sie nie wieder.
+8. **Monster-Stimmen**: Verschiedene Karten aufdecken → jedes Monster klingt
+   unterschiedlich hoch.
+9. **Themes**: Nach 3 Siegen das Sterne-Design in den Einstellungen wählen →
+   Kartenrücken ändert sich im Spiel.
+10. **Trophäen**: Pokal-Button auf dem Start → Statistiken zählen hoch,
+    Abzeichen schalten sich frei (z. B. „Erster Sieg" sofort nach Sieg 1).
+11. **Querformat**: Gerät im Spiel drehen → Raster ordnet sich in zwei Reihen an,
+    Spielstand bleibt erhalten.
+12. **TalkBack**: Karten werden als „Verdeckte Karte" bzw. „Monster Nummer X"
+    vorgelesen.

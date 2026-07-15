@@ -1,7 +1,7 @@
 package com.memomonster.game.ui.components
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -18,9 +18,11 @@ import androidx.compose.ui.unit.dp
 import com.memomonster.game.model.Card
 
 /**
- * Responsives Kartenraster. Die Spaltenzahl folgt dem Schwierigkeitsgrad,
- * auf Tablets/breiten Bildschirmen wird die Rasterbreite begrenzt und
- * das Padding vergrößert, damit die Karten nicht riesig werden.
+ * Responsives Kartenraster. Im Hochformat folgt die Spaltenzahl dem
+ * Schwierigkeitsgrad; im Querformat werden die Karten auf genau zwei Reihen
+ * verteilt (Leicht 6×2, Mittel 8×2, Schwer 10×2), damit nichts scrollen muss.
+ * Auf Tablets/breiten Bildschirmen wird die Rasterbreite begrenzt und das
+ * Padding vergrößert, damit die Karten nicht riesig werden.
  */
 @Composable
 fun GameGrid(
@@ -30,19 +32,28 @@ fun GameGrid(
     onCardClick: (Int) -> Unit,
     modifier: Modifier = Modifier,
     shakingIds: Set<Int> = emptySet(),
+    theme: Int = 0,
 ) {
     val isExpanded = windowSizeClass.widthSizeClass != WindowWidthSizeClass.Compact
 
-    val maxGridWidth = if (isExpanded) 640.dp else Int.MAX_VALUE.dp
     val horizontalPadding = if (isExpanded) 24.dp else 12.dp
     val spacing = if (isExpanded) 12.dp else 6.dp
 
-    Box(
+    BoxWithConstraints(
         modifier = modifier.fillMaxSize(),
         contentAlignment = Alignment.Center,
     ) {
+        val isLandscape = maxWidth > maxHeight
+        // Querformat: zwei Reihen, damit das gesamte Feld ohne Scrollen sichtbar ist.
+        val effectiveColumns = if (isLandscape) (cards.size + 1) / 2 else columns
+        val maxGridWidth = when {
+            isLandscape -> Int.MAX_VALUE.dp
+            isExpanded -> 640.dp
+            else -> Int.MAX_VALUE.dp
+        }
+
         LazyVerticalGrid(
-            columns = GridCells.Fixed(columns),
+            columns = GridCells.Fixed(effectiveColumns.coerceAtLeast(1)),
             modifier = Modifier
                 .fillMaxWidth()
                 .widthIn(max = maxGridWidth),
@@ -56,6 +67,7 @@ fun GameGrid(
                     onClick = { onCardClick(card.id) },
                     enterIndex = index,
                     isShaking = card.id in shakingIds,
+                    theme = theme,
                 )
             }
         }
