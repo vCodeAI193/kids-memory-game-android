@@ -2,6 +2,7 @@ package com.memomonster.game
 
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.fillMaxSize
@@ -48,6 +49,19 @@ private fun MemoMonsterApp(
     viewModel: GameViewModel = viewModel(),
 ) {
     val state = viewModel.state
+
+    // System-Zurück: nie die App mitten im Spiel beenden. Im Spiel pausiert die
+    // erste Geste (bzw. schließt das Tutorial), erst danach geht es zum Start;
+    // Unterseiten führen zurück zum Start. Auf dem StartScreen bleibt das
+    // Standardverhalten (App verlassen) erhalten.
+    BackHandler(enabled = viewModel.screen != Screen.START) {
+        when {
+            viewModel.screen != Screen.GAME -> viewModel.goToStart()
+            viewModel.showTutorial -> viewModel.dismissTutorial()
+            !state.isPaused -> viewModel.togglePause()
+            else -> viewModel.goToStart()
+        }
+    }
 
     // App-Lebenszyklus an die VM melden (Musik pausieren, Timer im Hintergrund stoppen).
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -111,6 +125,7 @@ private fun MemoMonsterApp(
                 onToggleSound = viewModel::toggleSound,
                 onToggleMusic = viewModel::toggleMusic,
                 onToggleHaptics = viewModel::toggleHaptics,
+                onResetProgress = viewModel::resetProgress,
                 onBack = viewModel::goToStart,
                 modifier = contentModifier,
             )

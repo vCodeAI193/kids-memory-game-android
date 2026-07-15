@@ -67,5 +67,7 @@ dependencies {
 
     implementation(libs.konfetti.compose)
 
+    testImplementation(libs.junit)
+
     debugImplementation(libs.androidx.ui.tooling)
 }

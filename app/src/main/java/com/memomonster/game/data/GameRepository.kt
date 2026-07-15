@@ -101,6 +101,31 @@ class GameRepository(context: Context) {
         store.edit { it[gamesStartedKey] = (it[gamesStartedKey] ?: 0) + 1 }
     }
 
+    /**
+     * Setzt den Spielfortschritt zurück: Bestwerte, Statistiken, Sammelalbum
+     * und Theme-Wahl. Einstellungen (Ton/Musik/Haptik) und der Tutorial-Status
+     * bleiben bewusst erhalten.
+     */
+    suspend fun resetProgress() {
+        store.edit { prefs ->
+            Difficulty.entries.forEach { d ->
+                prefs.remove(movesKey(d))
+                prefs.remove(secondsKey(d))
+                prefs.remove(starsKey(d))
+            }
+            prefs.remove(unlockedKey)
+            prefs.remove(themeKey)
+            prefs.remove(gamesStartedKey)
+            prefs.remove(gamesWonKey)
+            prefs.remove(winsEasyKey)
+            prefs.remove(winsMediumKey)
+            prefs.remove(winsHardKey)
+            prefs.remove(perfectWinsKey)
+            prefs.remove(twoPlayerWinsKey)
+            prefs.remove(fastestWinKey)
+        }
+    }
+
     /** Erfasst einen Sieg mit allen abgeleiteten Zählern in einem Schreibvorgang. */
     suspend fun recordWin(difficulty: Difficulty, playerCount: Int, seconds: Int, stars: Int) {
         store.edit { prefs ->

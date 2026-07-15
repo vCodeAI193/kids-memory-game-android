@@ -17,6 +17,7 @@ import com.memomonster.game.model.GameSettings
 import com.memomonster.game.model.GameState
 import com.memomonster.game.model.GameStats
 import com.memomonster.game.model.Highscore
+import com.memomonster.game.model.buildShuffledCards
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -160,13 +161,8 @@ class GameViewModel(
         firstFlippedId = null
         busy = false
 
-        val pairs = difficulty.pairCount
-        val monsters = (0 until totalMonsters).shuffled().take(pairs)
-        val cards = monsters
-            .flatMap { monsterId -> listOf(monsterId, monsterId) }
-            .shuffled()
-            // Während der Vorschau liegen alle Karten offen.
-            .mapIndexed { index, monsterId -> Card(id = index, monsterId = monsterId, isFaceUp = true) }
+        // Während der Vorschau liegen alle Karten offen.
+        val cards = buildShuffledCards(difficulty, totalMonsters, faceUp = true)
 
         updateState(
             GameState(
@@ -325,6 +321,9 @@ class GameViewModel(
     fun toggleMusic() = viewModelScope.launch { repository.setMusicEnabled(!settings.musicEnabled) }
     fun toggleHaptics() = viewModelScope.launch { repository.setHapticsEnabled(!settings.hapticsEnabled) }
     fun selectCardTheme(theme: Int) = viewModelScope.launch { repository.setCardTheme(theme) }
+
+    /** Eltern-Funktion: setzt Bestwerte, Statistiken, Album und Theme zurück. */
+    fun resetProgress() = viewModelScope.launch { repository.resetProgress() }
 
     // --- Tutorial --------------------------------------------------------------
 

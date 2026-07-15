@@ -11,6 +11,11 @@
     <string name="collection_title">Sammelalbum</string>
     <string name="trophy_title">Erfolge</string>
     <string name="setting_card_theme">Kartenrücken</string>
+    <string name="setting_reset">Fortschritt zurücksetzen</string>
+    <string name="reset_confirm_title">Wirklich zurücksetzen?</string>
+    <string name="reset_confirm_text">Bestwerte, Statistiken, Sammelalbum und Kartenrücken werden gelöscht. Die Einstellungen bleiben erhalten.</string>
+    <string name="reset_confirm_yes">Löschen</string>
+    <string name="reset_confirm_no">Abbrechen</string>
     <string name="achievement_first_win">Erfolg: Erster Sieg</string>
     <string name="achievement_perfect">Erfolg: Ein perfektes Spiel mit drei Sternen</string>
     <string name="achievement_diligent">Erfolg: Zehn Siege</string>

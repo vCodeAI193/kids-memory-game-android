@@ -1,5 +1,7 @@
 # Memo Monster 🧩👾
 
+![Build](https://github.com/vCodeAI193/kids-memory-game-android/actions/workflows/build.yml/badge.svg)
+
 Ein buntes Memory-Kartenspiel für Kinder (3–8 Jahre), gebaut mit **Kotlin** und
 **Jetpack Compose** für Android-Smartphones und -Tablets.
 
@@ -54,6 +56,13 @@ Bild-Assets erforderlich.
   sowie Timer, Züge und Spielerstände vor.
 - **Prozess-Tod-sicher**: Eine laufende Partie wird nach App-Kill pausiert
   wiederhergestellt (SavedStateHandle).
+- **Zurück-Taste kindersicher**: System-Back pausiert erst das Spiel bzw. führt
+  zum Startbildschirm, statt die App zu beenden.
+- **Eltern-Reset**: Fortschritt (Bestwerte, Statistiken, Album, Themes) lässt sich
+  in den Einstellungen mit Bestätigungsdialog zurücksetzen.
+- **Zweisprachig**: Deutsch (Standard) und Englisch.
+- **CI + Unit-Tests**: GitHub Actions baut jeden Push und führt die Tests für
+  Sterne-Schwellen, Erfolgs-Bedingungen und Kartenaufbau aus.
 
 ## Screens
 
@@ -164,3 +173,17 @@ Anschließend die App **Memo Monster** auf dem Gerät starten.
     Spielstand bleibt erhalten.
 12. **TalkBack**: Karten werden als „Verdeckte Karte" bzw. „Monster Nummer X"
     vorgelesen.
+13. **Zurück-Taste**: Im Spiel pausiert die erste Back-Geste, die zweite führt
+    zum Start; von Unterseiten geht es zum Start statt aus der App.
+14. **Reset**: In den Einstellungen „Fortschritt zurücksetzen" → Dialog bestätigen
+    → Album/Erfolge/Bestwerte sind leer, Ton-Einstellungen bleiben.
+
+## Tests & CI
+
+```bash
+./gradlew test           # JVM-Unit-Tests (Sterne, Erfolge, Kartenaufbau)
+./gradlew build          # kompletter Build inkl. Tests
+```
+
+GitHub Actions (`.github/workflows/build.yml`) führt `./gradlew build` bei jedem
+Push und Pull Request aus.

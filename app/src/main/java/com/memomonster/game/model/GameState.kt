@@ -33,6 +33,25 @@ enum class Difficulty(val columns: Int, val rows: Int) {
 }
 
 /**
+ * Baut ein frisch gemischtes Kartendeck: [Difficulty.pairCount] zufällig
+ * gewählte Monstermotive, jedes doppelt, gemischt; die Karten-IDs entsprechen
+ * den Listenindizes. Pure Funktion – auch von Unit-Tests genutzt.
+ */
+fun buildShuffledCards(
+    difficulty: Difficulty,
+    totalMonsters: Int,
+    faceUp: Boolean = false,
+): List<Card> {
+    val monsters = (0 until totalMonsters).shuffled().take(difficulty.pairCount)
+    return monsters
+        .flatMap { monsterId -> listOf(monsterId, monsterId) }
+        .shuffled()
+        .mapIndexed { index, monsterId ->
+            Card(id = index, monsterId = monsterId, isFaceUp = faceUp)
+        }
+}
+
+/**
  * Kompletter, unveränderlicher Zustand einer Partie.
  */
 data class GameState(
