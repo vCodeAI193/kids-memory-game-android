@@ -51,4 +51,15 @@
     <string name="cd_stat_games">Games played: %1$d</string>
     <string name="cd_stat_wins">Wins: %1$d</string>
     <string name="cd_stat_best_time">Best time: %1$s</string>
+    <string name="editor_title">Monster workshop</string>
+    <string name="cd_mode_classic">Classic memory</string>
+    <string name="cd_mode_sound">Sound memory: find pairs by ear</string>
+    <string name="cd_mode_search">Seek mode: find the shown monster</string>
+    <string name="cd_search_target">Monster to find</string>
+    <string name="cd_card_sound">Sound card</string>
+    <string name="cd_joker_lupe">Magnifier: peek at all cards, %1$d left</string>
+    <string name="cd_joker_blitz">Bolt: reveal one pair, %1$d left</string>
+    <string name="cd_editor_open">Open monster workshop</string>
+    <string name="cd_editor_save">Save monster</string>
+    <string name="cd_custom_monster">Your own monster</string>
 </resources>

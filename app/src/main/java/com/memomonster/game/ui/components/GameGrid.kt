@@ -16,6 +16,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.memomonster.game.model.Card
+import com.memomonster.game.model.MonsterSpec
 
 /**
  * Responsives Kartenraster. Im Hochformat folgt die Spaltenzahl dem
@@ -33,6 +34,9 @@ fun GameGrid(
     modifier: Modifier = Modifier,
     shakingIds: Set<Int> = emptySet(),
     theme: Int = 0,
+    hideMonsters: Boolean = false,
+    isPeeking: Boolean = false,
+    customSpec: MonsterSpec? = null,
 ) {
     val isExpanded = windowSizeClass.widthSizeClass != WindowWidthSizeClass.Compact
 
@@ -68,6 +72,9 @@ fun GameGrid(
                     enterIndex = index,
                     isShaking = card.id in shakingIds,
                     theme = theme,
+                    hideMonster = hideMonsters,
+                    isPeeking = isPeeking,
+                    customSpec = customSpec,
                 )
             }
         }

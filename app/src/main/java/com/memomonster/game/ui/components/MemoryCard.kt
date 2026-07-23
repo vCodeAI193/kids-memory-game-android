@@ -29,10 +29,13 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.memomonster.game.R
+import com.memomonster.game.model.CUSTOM_MONSTER_ID
 import com.memomonster.game.model.Card as CardModel
+import com.memomonster.game.model.MonsterSpec
 import com.memomonster.game.ui.theme.CardBackAccent
 import com.memomonster.game.ui.theme.CardBackColor
 import com.memomonster.game.ui.theme.MatchGlow
+import com.memomonster.game.ui.theme.MonsterPurple
 
 /**
  * Eine einzelne Memory-Karte mit 3D-Flip-Animation (rotationY) und
@@ -46,10 +49,16 @@ fun MemoryCard(
     enterIndex: Int = 0,
     isShaking: Boolean = false,
     theme: Int = 0,
+    // Klang-Modus: Vorderseite zeigt eine Note statt des Monsters (bis zum Treffer).
+    hideMonster: Boolean = false,
+    // Lupe-Joker: Karte zeigt vorübergehend ihre Vorderseite.
+    isPeeking: Boolean = false,
+    // Aussehen des selbst gestalteten Monsters (für CUSTOM_MONSTER_ID).
+    customSpec: MonsterSpec? = null,
 ) {
     // 0f = Rückseite, 180f = Vorderseite
     val rotation by animateFloatAsState(
-        targetValue = if (card.isFaceUp || card.isMatched) 180f else 0f,
+        targetValue = if (card.isFaceUp || card.isMatched || isPeeking) 180f else 0f,
         animationSpec = tween(durationMillis = 400),
         label = "cardFlip",
     )
@@ -93,9 +102,11 @@ fun MemoryCard(
 
     val showFront = rotation > 90f
     // Dynamische Beschreibung für TalkBack: verdeckt / aufgedeckt / gefunden.
+    // Im Klang-Modus wird die Monsternummer nicht verraten.
     val monsterNumber = card.monsterId + 1
     val cardDesc = when {
         card.isMatched -> stringResource(R.string.cd_card_matched, monsterNumber)
+        card.isFaceUp && hideMonster -> stringResource(R.string.cd_card_sound)
         card.isFaceUp -> stringResource(R.string.cd_card_revealed, monsterNumber)
         else -> stringResource(R.string.cd_card_hidden)
     }
@@ -136,7 +147,7 @@ fun MemoryCard(
                         .graphicsLayer { rotationY = 180f },
                     contentAlignment = Alignment.Center,
                 ) {
-                    CardFront(card = card)
+                    CardFront(card = card, hideMonster = hideMonster, customSpec = customSpec)
                 }
             } else {
                 CardBack(theme = theme)
@@ -146,7 +157,7 @@ fun MemoryCard(
 }
 
 @Composable
-private fun CardFront(card: CardModel) {
+private fun CardFront(card: CardModel, hideMonster: Boolean, customSpec: MonsterSpec?) {
     val glow = if (card.isMatched) MatchGlow else Color.White
     Box(
         modifier = Modifier
@@ -164,12 +175,43 @@ private fun CardFront(card: CardModel) {
                 )
             )
         }
-        MonsterFace(
-            monsterId = card.monsterId,
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(8.dp),
-        )
+        if (hideMonster && !card.isMatched) {
+            // Klang-Modus: erst der Treffer enthüllt das Monster.
+            NoteGlyph(modifier = Modifier.fillMaxSize().padding(20.dp))
+        } else {
+            val spec = if (card.monsterId == CUSTOM_MONSTER_ID) {
+                customSpec ?: MonsterSpec.fromId(0)
+            } else {
+                MonsterSpec.fromId(card.monsterId)
+            }
+            MonsterFace(
+                spec = spec,
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(8.dp),
+            )
+        }
+    }
+}
+
+/** Musiknote für den Klang-Modus. */
+@Composable
+private fun NoteGlyph(modifier: Modifier = Modifier) {
+    Canvas(modifier = modifier) {
+        val w = size.width
+        val h = size.height
+        val stroke = size.minDimension * 0.09f
+        // Notenhals mit Fähnchen
+        drawLine(MonsterPurple, Offset(w * 0.62f, h * 0.12f), Offset(w * 0.62f, h * 0.72f), strokeWidth = stroke)
+        val flag = androidx.compose.ui.graphics.Path().apply {
+            moveTo(w * 0.62f, h * 0.12f)
+            quadraticBezierTo(w * 0.95f, h * 0.22f, w * 0.70f, h * 0.42f)
+            quadraticBezierTo(w * 0.82f, h * 0.26f, w * 0.62f, h * 0.24f)
+            close()
+        }
+        drawPath(flag, MonsterPurple)
+        // Notenkopf
+        drawCircle(MonsterPurple, radius = size.minDimension * 0.16f, center = Offset(w * 0.47f, h * 0.76f))
     }
 }
 

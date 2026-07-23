@@ -2,6 +2,8 @@
 
 ![Build](https://github.com/vCodeAI193/kids-memory-game-android/actions/workflows/build.yml/badge.svg)
 
+📚 **Projekt-Dokumente:** [Vision](docs/VISION.md) · [Ideen-Backlog](docs/IDEEN.md) · [Architektur](docs/ARCHITEKTUR.md)
+
 Ein buntes Memory-Kartenspiel für Kinder (3–8 Jahre), gebaut mit **Kotlin** und
 **Jetpack Compose** für Android-Smartphones und -Tablets.
 
@@ -28,6 +30,13 @@ Bild-Assets erforderlich.
 
 ## Features
 
+- **3 Spielmodi**: Klassisches Memory, **Klang-Memory** (Paare nur nach Gehör
+  finden – jede Karte spielt ihre Monster-Stimme) und **Suchspiel** (einprägen,
+  dann das gezeigte Monster antippen – ideal für die Jüngsten).
+- **Joker**: Treffer-Serie 3 verdient eine Lupe (alle Karten kurz ansehen),
+  Serie 5 einen Blitz (ein Paar aufdecken) – nur im 1-Spieler-Klassikmodus.
+- **Monster-Werkstatt**: eigenes Monster aus Farbe, Form, Hörnern und Augen
+  gestalten; es bekommt eine Ehrenzelle im Album und mischt im Spiel mit.
 - **1–2 Spieler (Pass-and-Play)**: Treffer = nochmal dran, Fehlversuch = Wechsel;
   aktiver Spieler wird hervorgehoben, der WinScreen kürt den Sieger.
 - **Monster-Sammelalbum**: 16 einzigartige Monster; jede gewonnene Partie schaltet
@@ -177,6 +186,14 @@ Anschließend die App **Memo Monster** auf dem Gerät starten.
     zum Start; von Unterseiten geht es zum Start statt aus der App.
 14. **Reset**: In den Einstellungen „Fortschritt zurücksetzen" → Dialog bestätigen
     → Album/Erfolge/Bestwerte sind leer, Ton-Einstellungen bleiben.
+15. **Klang-Memory**: Modus mit der Note wählen → Karten zeigen Noten, jede
+    klingt anders; erst der Treffer enthüllt die Monster.
+16. **Suchspiel**: Modus mit der Lupe wählen → nach der Vorschau das oben
+    gezeigte Monster antippen; falscher Tipp wackelt nur.
+17. **Joker**: Im Klassikmodus 3 Treffer in Folge erzielen → Lupen-Button wird
+    aktiv (alle Karten kurz sichtbar); 5 in Folge → Blitz deckt ein Paar auf.
+18. **Werkstatt**: Im Album den Stift antippen → Monster gestalten, speichern →
+    eigenes Monster erscheint im Album (grüner Rahmen) und im nächsten Spiel.
 
 ## Tests & CI
 

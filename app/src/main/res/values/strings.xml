@@ -51,4 +51,15 @@
     <string name="cd_stat_games">Gespielte Partien: %1$d</string>
     <string name="cd_stat_wins">Siege: %1$d</string>
     <string name="cd_stat_best_time">Beste Zeit: %1$s</string>
+    <string name="editor_title">Monster-Werkstatt</string>
+    <string name="cd_mode_classic">Klassisches Memory</string>
+    <string name="cd_mode_sound">Klang-Memory: Paare nach Gehör finden</string>
+    <string name="cd_mode_search">Suchspiel: das gezeigte Monster finden</string>
+    <string name="cd_search_target">Gesuchtes Monster</string>
+    <string name="cd_card_sound">Klangkarte</string>
+    <string name="cd_joker_lupe">Lupe: alle Karten kurz ansehen, %1$d übrig</string>
+    <string name="cd_joker_blitz">Blitz: ein Paar aufdecken, %1$d übrig</string>
+    <string name="cd_editor_open">Monster-Werkstatt öffnen</string>
+    <string name="cd_editor_save">Monster speichern</string>
+    <string name="cd_custom_monster">Dein eigenes Monster</string>
 </resources>

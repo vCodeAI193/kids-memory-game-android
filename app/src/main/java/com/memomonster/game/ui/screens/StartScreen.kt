@@ -38,6 +38,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.memomonster.game.R
 import com.memomonster.game.model.Difficulty
+import com.memomonster.game.model.GameMode
 import com.memomonster.game.model.Highscore
 import com.memomonster.game.ui.components.MonsterFace
 import com.memomonster.game.ui.components.StarRow
@@ -56,7 +57,7 @@ import androidx.compose.ui.semantics.semantics
  */
 @Composable
 fun StartScreen(
-    onStart: (Difficulty, Int) -> Unit,
+    onStart: (Difficulty, Int, GameMode) -> Unit,
     highscores: Map<Difficulty, Highscore>,
     onOpenSettings: () -> Unit,
     onOpenCollection: () -> Unit,
@@ -65,6 +66,7 @@ fun StartScreen(
 ) {
     var selected by remember { mutableStateOf(Difficulty.EASY) }
     var players by remember { mutableStateOf(1) }
+    var mode by remember { mutableStateOf(GameMode.CLASSIC) }
 
     Box(modifier = modifier.fillMaxSize()) {
         Column(
@@ -86,12 +88,31 @@ fun StartScreen(
                 textAlign = TextAlign.Center,
             )
 
-            Spacer(Modifier.height(32.dp))
+            Spacer(Modifier.height(24.dp))
 
-            // Spielmodus: allein oder zu zweit (Pass-and-Play).
+            // Spielmodus: Klassik (Auge), Klang (Note), Suchen (Lupe).
+            // Klang und Suchen sind 1-Spieler-Modi.
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                GameModeOption(GameMode.CLASSIC, mode == GameMode.CLASSIC) { mode = GameMode.CLASSIC }
+                GameModeOption(GameMode.SOUND, mode == GameMode.SOUND) {
+                    mode = GameMode.SOUND
+                    players = 1
+                }
+                GameModeOption(GameMode.SEARCH, mode == GameMode.SEARCH) {
+                    mode = GameMode.SEARCH
+                    players = 1
+                }
+            }
+
+            Spacer(Modifier.height(16.dp))
+
+            // Spieleranzahl: allein oder zu zweit (Pass-and-Play, nur Klassik).
             Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                 PlayerModeOption(playerCount = 1, isSelected = players == 1) { players = 1 }
-                PlayerModeOption(playerCount = 2, isSelected = players == 2) { players = 2 }
+                PlayerModeOption(playerCount = 2, isSelected = players == 2) {
+                    players = 2
+                    mode = GameMode.CLASSIC
+                }
             }
 
             Spacer(Modifier.height(24.dp))
@@ -108,7 +129,7 @@ fun StartScreen(
 
             Spacer(Modifier.height(40.dp))
 
-            PlayButton(onClick = { onStart(selected, players) })
+            PlayButton(onClick = { onStart(selected, players, mode) })
         }
 
         // Sammelalbum und Trophäen oben links.
@@ -160,6 +181,93 @@ fun StartScreen(
         ) {
             GearIcon()
         }
+    }
+}
+
+/** Auswahlkachel für den Spielmodus – Auge (Klassik), Note (Klang), Lupe (Suchen). */
+@Composable
+private fun GameModeOption(
+    mode: GameMode,
+    isSelected: Boolean,
+    onSelect: () -> Unit,
+) {
+    val accent = MonsterColors[5]
+    val desc = stringResource(
+        when (mode) {
+            GameMode.CLASSIC -> R.string.cd_mode_classic
+            GameMode.SOUND -> R.string.cd_mode_sound
+            GameMode.SEARCH -> R.string.cd_mode_search
+        }
+    )
+    Box(
+        modifier = Modifier
+            .clip(RoundedCornerShape(18.dp))
+            .background(if (isSelected) accent.copy(alpha = 0.15f) else Color(0x11000000))
+            .border(
+                width = if (isSelected) 4.dp else 2.dp,
+                color = if (isSelected) accent else Color(0x33000000),
+                shape = RoundedCornerShape(18.dp),
+            )
+            .clickable { onSelect() }
+            .padding(horizontal = 20.dp, vertical = 12.dp)
+            .semantics { contentDescription = desc },
+        contentAlignment = Alignment.Center,
+    ) {
+        when (mode) {
+            GameMode.CLASSIC -> EyeIcon()
+            GameMode.SOUND -> NoteIcon()
+            GameMode.SEARCH -> MagnifierIcon()
+        }
+    }
+}
+
+@Composable
+private fun EyeIcon() {
+    androidx.compose.foundation.Canvas(modifier = Modifier.size(30.dp)) {
+        val w = size.width
+        val h = size.height
+        val outline = Color(0xFF3E2723)
+        // Augenform (Mandel) über zwei Bögen
+        val eye = androidx.compose.ui.graphics.Path().apply {
+            moveTo(w * 0.05f, h * 0.5f)
+            quadraticBezierTo(w * 0.5f, h * 0.05f, w * 0.95f, h * 0.5f)
+            quadraticBezierTo(w * 0.5f, h * 0.95f, w * 0.05f, h * 0.5f)
+            close()
+        }
+        drawPath(eye, Color.White)
+        drawPath(eye, outline, style = androidx.compose.ui.graphics.drawscope.Stroke(width = w * 0.06f))
+        drawCircle(outline, radius = w * 0.16f, center = Offset(w * 0.5f, h * 0.5f))
+    }
+}
+
+@Composable
+private fun NoteIcon() {
+    androidx.compose.foundation.Canvas(modifier = Modifier.size(30.dp)) {
+        val w = size.width
+        val h = size.height
+        val c = Color(0xFF3E2723)
+        drawLine(c, Offset(w * 0.62f, h * 0.12f), Offset(w * 0.62f, h * 0.72f), strokeWidth = w * 0.09f)
+        val flag = androidx.compose.ui.graphics.Path().apply {
+            moveTo(w * 0.62f, h * 0.12f)
+            quadraticBezierTo(w * 0.95f, h * 0.22f, w * 0.70f, h * 0.42f)
+            quadraticBezierTo(w * 0.82f, h * 0.26f, w * 0.62f, h * 0.24f)
+            close()
+        }
+        drawPath(flag, c)
+        drawCircle(c, radius = w * 0.15f, center = Offset(w * 0.47f, h * 0.76f))
+    }
+}
+
+@Composable
+private fun MagnifierIcon() {
+    androidx.compose.foundation.Canvas(modifier = Modifier.size(30.dp)) {
+        val w = size.width
+        val h = size.height
+        val c = Color(0xFF3E2723)
+        val stroke = w * 0.09f
+        drawCircle(c, radius = w * 0.28f, center = Offset(w * 0.42f, h * 0.42f),
+            style = androidx.compose.ui.graphics.drawscope.Stroke(width = stroke))
+        drawLine(c, Offset(w * 0.63f, h * 0.63f), Offset(w * 0.88f, h * 0.88f), strokeWidth = stroke * 1.3f)
     }
 }
 

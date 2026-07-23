@@ -19,6 +19,7 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.memomonster.game.ui.screens.CollectionScreen
+import com.memomonster.game.ui.screens.EditorScreen
 import com.memomonster.game.ui.screens.GameScreen
 import com.memomonster.game.ui.screens.SettingsScreen
 import com.memomonster.game.ui.screens.StartScreen
@@ -56,6 +57,8 @@ private fun MemoMonsterApp(
     // Standardverhalten (App verlassen) erhalten.
     BackHandler(enabled = viewModel.screen != Screen.START) {
         when {
+            // Die Werkstatt gehört zum Album, also dorthin zurück.
+            viewModel.screen == Screen.EDITOR -> viewModel.openCollection()
             viewModel.screen != Screen.GAME -> viewModel.goToStart()
             viewModel.showTutorial -> viewModel.dismissTutorial()
             !state.isPaused -> viewModel.togglePause()
@@ -102,6 +105,9 @@ private fun MemoMonsterApp(
                 theme = viewModel.selectedTheme,
                 showTutorial = viewModel.showTutorial,
                 onDismissTutorial = viewModel::dismissTutorial,
+                customSpec = viewModel.customSpec,
+                onUseLupe = viewModel::useLupe,
+                onUseBlitz = viewModel::useBlitz,
             )
 
             Screen.WIN -> WinScreen(
@@ -134,6 +140,15 @@ private fun MemoMonsterApp(
                 unlocked = viewModel.unlockedMonsters,
                 totalMonsters = viewModel.totalMonsters,
                 onBack = viewModel::goToStart,
+                modifier = contentModifier,
+                customSpec = viewModel.customSpec,
+                onOpenEditor = viewModel::openEditor,
+            )
+
+            Screen.EDITOR -> EditorScreen(
+                initialSpec = viewModel.customSpec,
+                onSave = viewModel::saveCustomMonster,
+                onBack = viewModel::openCollection,
                 modifier = contentModifier,
             )
 

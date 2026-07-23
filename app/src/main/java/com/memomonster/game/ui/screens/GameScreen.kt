@@ -36,8 +36,12 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.runtime.key
 import com.memomonster.game.R
+import com.memomonster.game.model.CUSTOM_MONSTER_ID
+import com.memomonster.game.model.GameMode
 import com.memomonster.game.model.GameState
+import com.memomonster.game.model.MonsterSpec
 import com.memomonster.game.ui.components.GameGrid
+import com.memomonster.game.ui.components.MonsterFace
 import com.memomonster.game.ui.components.PlayerPill
 import com.memomonster.game.ui.components.TutorialOverlay
 import com.memomonster.game.ui.theme.MonsterColors
@@ -62,6 +66,9 @@ fun GameScreen(
     theme: Int = 0,
     showTutorial: Boolean = false,
     onDismissTutorial: () -> Unit = {},
+    customSpec: MonsterSpec? = null,
+    onUseLupe: () -> Unit = {},
+    onUseBlitz: () -> Unit = {},
 ) {
     Box(modifier = modifier.fillMaxSize()) {
         Column(
@@ -74,6 +81,9 @@ fun GameScreen(
                 pauseEnabled = !state.isPreviewing && !state.isWon,
                 onTogglePause = onTogglePause,
                 onHome = onHome,
+                customSpec = customSpec,
+                onUseLupe = onUseLupe,
+                onUseBlitz = onUseBlitz,
             )
 
             Spacer(Modifier.size(4.dp))
@@ -86,6 +96,9 @@ fun GameScreen(
                 modifier = Modifier.weight(1f),
                 shakingIds = state.shakingIds,
                 theme = theme,
+                hideMonsters = state.mode == GameMode.SOUND,
+                isPeeking = state.isPeeking,
+                customSpec = customSpec,
             )
         }
 
@@ -136,6 +149,9 @@ private fun GameHeader(
     pauseEnabled: Boolean,
     onTogglePause: () -> Unit,
     onHome: () -> Unit,
+    customSpec: MonsterSpec?,
+    onUseLupe: () -> Unit,
+    onUseBlitz: () -> Unit,
 ) {
     Row(
         modifier = Modifier
@@ -155,7 +171,12 @@ private fun GameHeader(
 
         Spacer(Modifier.weight(1f))
 
-        if (state.playerCount == 2) {
+        if (state.mode == GameMode.SEARCH) {
+            // Suchspiel: Ziel-Pille „Wo ist dieses Monster?"
+            state.searchTargetId?.let { target ->
+                SearchTargetPill(targetId = target, customSpec = customSpec)
+            }
+        } else if (state.playerCount == 2) {
             // Zwei Spieler: Pillen mit Avatar und Paar-Zähler, aktiver Spieler markiert.
             val p1Desc = stringResource(R.string.cd_player_score, 1, state.playerScores[0])
             val p2Desc = stringResource(R.string.cd_player_score, 2, state.playerScores[1])
@@ -203,6 +224,25 @@ private fun GameHeader(
             }
         }
 
+        // Joker gibt es nur im klassischen 1-Spieler-Modus.
+        if (state.mode == GameMode.CLASSIC && state.playerCount == 1) {
+            val lupeDesc = stringResource(R.string.cd_joker_lupe, state.lupeCharges)
+            JokerButton(
+                charges = state.lupeCharges,
+                color = MonsterColors[1],
+                onClick = onUseLupe,
+                modifier = Modifier.semantics { contentDescription = lupeDesc },
+            ) { JokerMagnifierIcon() }
+
+            val blitzDesc = stringResource(R.string.cd_joker_blitz, state.blitzCharges)
+            JokerButton(
+                charges = state.blitzCharges,
+                color = MonsterColors[2],
+                onClick = onUseBlitz,
+                modifier = Modifier.semantics { contentDescription = blitzDesc },
+            ) { JokerBoltIcon() }
+        }
+
         val pauseDesc = stringResource(R.string.cd_pause)
         CircleButton(
             color = if (pauseEnabled) MonsterColors[4] else Color(0xFFBDBDBD),
@@ -211,6 +251,98 @@ private fun GameHeader(
         ) {
             PauseIcon()
         }
+    }
+}
+
+/** Ziel-Anzeige im Suchspiel: Lupe + gesuchtes Monster. */
+@Composable
+private fun SearchTargetPill(targetId: Int, customSpec: MonsterSpec?) {
+    val desc = stringResource(R.string.cd_search_target)
+    Row(
+        modifier = Modifier
+            .clip(RoundedCornerShape(24.dp))
+            .background(Color.White)
+            .padding(horizontal = 14.dp, vertical = 6.dp)
+            .semantics { contentDescription = desc },
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        JokerMagnifierIcon(tint = Color(0xFF3E2723))
+        Spacer(Modifier.width(8.dp))
+        if (targetId == CUSTOM_MONSTER_ID && customSpec != null) {
+            MonsterFace(spec = customSpec, modifier = Modifier.size(40.dp))
+        } else {
+            MonsterFace(monsterId = targetId, modifier = Modifier.size(40.dp))
+        }
+    }
+}
+
+/** Runder Joker-Button mit Ladungs-Badge; ausgegraut ohne Ladungen. */
+@Composable
+private fun JokerButton(
+    charges: Int,
+    color: Color,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit,
+) {
+    Box(modifier = modifier) {
+        CircleButton(
+            color = if (charges > 0) color else Color(0xFFBDBDBD),
+            onClick = { if (charges > 0) onClick() },
+        ) {
+            content()
+        }
+        if (charges > 0) {
+            Box(
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .size(18.dp)
+                    .clip(CircleShape)
+                    .background(Color.White),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    text = charges.toString(),
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Black,
+                    color = Color(0xFF3E2723),
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun JokerMagnifierIcon(tint: Color = Color.White) {
+    Canvas(modifier = Modifier.size(22.dp)) {
+        val w = size.width
+        val h = size.height
+        val stroke = w * 0.11f
+        drawCircle(
+            tint,
+            radius = w * 0.28f,
+            center = Offset(w * 0.42f, h * 0.42f),
+            style = androidx.compose.ui.graphics.drawscope.Stroke(width = stroke),
+        )
+        drawLine(tint, Offset(w * 0.63f, h * 0.63f), Offset(w * 0.9f, h * 0.9f), strokeWidth = stroke * 1.3f)
+    }
+}
+
+@Composable
+private fun JokerBoltIcon() {
+    Canvas(modifier = Modifier.size(22.dp)) {
+        val w = size.width
+        val h = size.height
+        val bolt = Path().apply {
+            moveTo(w * 0.6f, 0f)
+            lineTo(w * 0.2f, h * 0.55f)
+            lineTo(w * 0.45f, h * 0.55f)
+            lineTo(w * 0.4f, h)
+            lineTo(w * 0.8f, h * 0.4f)
+            lineTo(w * 0.55f, h * 0.4f)
+            close()
+        }
+        drawPath(bolt, Color.White)
     }
 }
 

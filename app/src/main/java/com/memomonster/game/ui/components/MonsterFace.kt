@@ -8,28 +8,39 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import com.memomonster.game.model.MonsterSpec
 import com.memomonster.game.ui.theme.MonsterColors
 import kotlin.math.min
 
 /**
  * Zeichnet ein buntes Monster rein prozedural (ohne Bild-Assets).
  * Aus [monsterId] werden Farbe, Körperform, Augenzahl, Horn- und Mundform
- * abgeleitet, sodass jedes der 16 Motive eindeutig unterscheidbar ist:
- * Farben wiederholen sich erst ab ID 10, und Paare mit gleicher Farbe
- * (ID und ID+10) haben wegen `id % 3` immer unterschiedliche Körperformen.
+ * abgeleitet (siehe [MonsterSpec.fromId]), sodass jedes der 16 Motive eindeutig
+ * unterscheidbar ist: Farben wiederholen sich erst ab ID 10, und Paare mit
+ * gleicher Farbe (ID und ID+10) haben immer unterschiedliche Körperformen.
  */
 @Composable
 fun MonsterFace(
     monsterId: Int,
     modifier: Modifier = Modifier,
 ) {
-    val color = MonsterColors[monsterId % MonsterColors.size]
-    val variant = monsterId % 5
-    val eyeCount = if (monsterId % 3 == 0) 3 else 2
-    val bodyShape = monsterId % 3
+    MonsterFace(spec = MonsterSpec.fromId(monsterId), modifier = modifier)
+}
 
+/** Zeichnet ein Monster aus einer freien [MonsterSpec] (Monster-Werkstatt). */
+@Composable
+fun MonsterFace(
+    spec: MonsterSpec,
+    modifier: Modifier = Modifier,
+) {
+    val color = MonsterColors[spec.colorIndex.mod(MonsterColors.size)]
     Canvas(modifier = modifier) {
-        drawMonster(color = color, variant = variant, eyeCount = eyeCount, bodyShape = bodyShape)
+        drawMonster(
+            color = color,
+            variant = spec.variant.mod(5),
+            eyeCount = spec.eyeCount.coerceIn(2, 3),
+            bodyShape = spec.bodyShape.mod(3),
+        )
     }
 }
 

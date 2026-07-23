@@ -32,17 +32,28 @@ enum class Difficulty(val columns: Int, val rows: Int) {
     }
 }
 
+/** Spielmodi: klassisches Memory, Klang-Memory (nach Gehör), Suchspiel. */
+enum class GameMode { CLASSIC, SOUND, SEARCH }
+
+/** Sonder-ID für das selbst gestaltete Monster aus der Monster-Werkstatt. */
+const val CUSTOM_MONSTER_ID = 100
+
 /**
  * Baut ein frisch gemischtes Kartendeck: [Difficulty.pairCount] zufällig
  * gewählte Monstermotive, jedes doppelt, gemischt; die Karten-IDs entsprechen
- * den Listenindizes. Pure Funktion – auch von Unit-Tests genutzt.
+ * den Listenindizes. Ist [customEnabled] gesetzt, ersetzt das eigene Monster
+ * ([CUSTOM_MONSTER_ID]) eines der Motive. Pure Funktion – auch für Unit-Tests.
  */
 fun buildShuffledCards(
     difficulty: Difficulty,
     totalMonsters: Int,
     faceUp: Boolean = false,
+    customEnabled: Boolean = false,
 ): List<Card> {
-    val monsters = (0 until totalMonsters).shuffled().take(difficulty.pairCount)
+    val monsters = (0 until totalMonsters).shuffled().take(difficulty.pairCount).toMutableList()
+    if (customEnabled && monsters.isNotEmpty()) {
+        monsters[monsters.indices.random()] = CUSTOM_MONSTER_ID
+    }
     return monsters
         .flatMap { monsterId -> listOf(monsterId, monsterId) }
         .shuffled()
@@ -50,6 +61,23 @@ fun buildShuffledCards(
             Card(id = index, monsterId = monsterId, isFaceUp = faceUp)
         }
 }
+
+/**
+ * Wählt das nächste Suchziel im Suchspiel-Modus: ein zufälliges Monster,
+ * das noch nicht gefunden wurde; null, wenn alle gefunden sind.
+ */
+fun pickNextSearchTarget(cards: List<Card>): Int? =
+    cards.filter { !it.isMatched }.map { it.monsterId }.distinct().randomOrNull()
+
+/**
+ * Joker-Vergabe nach einem Treffer: Serie 3 verdient eine Lupe (max. 2),
+ * Serie 5 einen Blitz (max. 1). Gibt (neueLupen, neueBlitze) zurück.
+ */
+fun jokerChargesAfterMatch(streak: Int, lupe: Int, blitz: Int): Pair<Int, Int> =
+    Pair(
+        if (streak == 3) (lupe + 1).coerceAtMost(2) else lupe,
+        if (streak == 5) (blitz + 1).coerceAtMost(1) else blitz,
+    )
 
 /**
  * Kompletter, unveränderlicher Zustand einer Partie.
@@ -83,4 +111,13 @@ data class GameState(
     val shakingIds: Set<Int> = emptySet(),
     // Mit diesem Sieg neu freigeschaltete Monster (für die Gewinn-Anzeige).
     val newlyUnlocked: Set<Int> = emptySet(),
+    // Spielmodus dieser Partie.
+    val mode: GameMode = GameMode.CLASSIC,
+    // Suchspiel: aktuell gesuchtes Monster (null, wenn nichts zu suchen ist).
+    val searchTargetId: Int? = null,
+    // Lupe-Joker aktiv: alle verdeckten Karten kurz sichtbar.
+    val isPeeking: Boolean = false,
+    // Verfügbare Joker-Ladungen (nur 1-Spieler-Klassik).
+    val lupeCharges: Int = 0,
+    val blitzCharges: Int = 0,
 )

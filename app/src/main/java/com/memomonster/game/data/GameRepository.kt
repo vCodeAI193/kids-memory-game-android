@@ -12,6 +12,7 @@ import com.memomonster.game.model.Difficulty
 import com.memomonster.game.model.GameSettings
 import com.memomonster.game.model.GameStats
 import com.memomonster.game.model.Highscore
+import com.memomonster.game.model.MonsterSpec
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
@@ -71,6 +72,38 @@ class GameRepository(context: Context) {
 
     suspend fun setTutorialSeen() {
         store.edit { it[tutorialKey] = true }
+    }
+
+    // --- Monster-Werkstatt (eigenes Monster) ---------------------------------
+
+    private val customCreatedKey = booleanPreferencesKey("custom_created")
+    private val customColorKey = intPreferencesKey("custom_color")
+    private val customShapeKey = intPreferencesKey("custom_shape")
+    private val customVariantKey = intPreferencesKey("custom_variant")
+    private val customEyesKey = intPreferencesKey("custom_eyes")
+
+    /** Das selbst gestaltete Monster; null, solange noch keines gespeichert wurde. */
+    val customMonsterFlow: Flow<MonsterSpec?> = store.data.map { prefs ->
+        if (prefs[customCreatedKey] == true) {
+            MonsterSpec(
+                colorIndex = prefs[customColorKey] ?: 0,
+                bodyShape = prefs[customShapeKey] ?: 0,
+                variant = prefs[customVariantKey] ?: 0,
+                eyeCount = prefs[customEyesKey] ?: 2,
+            )
+        } else {
+            null
+        }
+    }
+
+    suspend fun saveCustomMonster(spec: MonsterSpec) {
+        store.edit { prefs ->
+            prefs[customCreatedKey] = true
+            prefs[customColorKey] = spec.colorIndex
+            prefs[customShapeKey] = spec.bodyShape
+            prefs[customVariantKey] = spec.variant
+            prefs[customEyesKey] = spec.eyeCount
+        }
     }
 
     // --- Statistiken ---------------------------------------------------------

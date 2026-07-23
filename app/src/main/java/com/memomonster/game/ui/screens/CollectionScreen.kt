@@ -2,6 +2,7 @@ package com.memomonster.game.ui.screens
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -37,13 +38,16 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.memomonster.game.R
+import com.memomonster.game.model.MonsterSpec
 import com.memomonster.game.ui.components.MonsterFace
 import com.memomonster.game.ui.components.grayscale
 import com.memomonster.game.ui.theme.MonsterColors
+import com.memomonster.game.ui.theme.MonsterGreen
 
 /**
  * Sammelalbum: Raster aller Monster. Freigeschaltete erscheinen bunt,
- * noch nicht entdeckte als graue Silhouette mit Fragezeichen.
+ * noch nicht entdeckte als graue Silhouette mit Fragezeichen. Das selbst
+ * gestaltete Monster (Werkstatt) bekommt eine eigene, grün umrandete Zelle.
  */
 @Composable
 fun CollectionScreen(
@@ -51,6 +55,8 @@ fun CollectionScreen(
     totalMonsters: Int,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
+    customSpec: MonsterSpec? = null,
+    onOpenEditor: () -> Unit = {},
 ) {
     Column(
         modifier = modifier
@@ -87,6 +93,22 @@ fun CollectionScreen(
                 modifier = Modifier.weight(1f),
             )
 
+            // Monster-Werkstatt (eigenes Monster gestalten).
+            val editorDesc = stringResource(R.string.cd_editor_open)
+            Box(
+                modifier = Modifier
+                    .size(52.dp)
+                    .clip(CircleShape)
+                    .background(MonsterColors[4])
+                    .clickable { onOpenEditor() }
+                    .semantics { contentDescription = editorDesc },
+                contentAlignment = Alignment.Center,
+            ) {
+                PencilGlyph()
+            }
+
+            Spacer(Modifier.width(10.dp))
+
             // Fortschritt, z. B. „9/16"
             Row(
                 modifier = Modifier
@@ -110,6 +132,12 @@ fun CollectionScreen(
             horizontalArrangement = Arrangement.spacedBy(10.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
+            // Das eigene Monster steht (falls vorhanden) an erster Stelle.
+            if (customSpec != null) {
+                item(key = "custom") {
+                    CustomMonsterCell(spec = customSpec)
+                }
+            }
             items(items = (0 until totalMonsters).toList(), key = { it }) { monsterId ->
                 CollectionCell(
                     monsterId = monsterId,
@@ -117,6 +145,52 @@ fun CollectionScreen(
                 )
             }
         }
+    }
+}
+
+@Composable
+private fun CustomMonsterCell(spec: MonsterSpec) {
+    val desc = stringResource(R.string.cd_custom_monster)
+    Box(
+        modifier = Modifier
+            .aspectRatio(1f)
+            .clip(RoundedCornerShape(18.dp))
+            .background(MaterialTheme.colorScheme.surface)
+            .border(3.dp, MonsterGreen, RoundedCornerShape(18.dp))
+            .semantics { contentDescription = desc },
+        contentAlignment = Alignment.Center,
+    ) {
+        MonsterFace(
+            spec = spec,
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(6.dp),
+        )
+    }
+}
+
+@Composable
+private fun PencilGlyph() {
+    Canvas(modifier = Modifier.size(24.dp)) {
+        val w = size.width
+        val h = size.height
+        // Stiftkörper (diagonal)
+        val body = Path().apply {
+            moveTo(w * 0.62f, h * 0.14f)
+            lineTo(w * 0.86f, h * 0.38f)
+            lineTo(w * 0.42f, h * 0.82f)
+            lineTo(w * 0.18f, h * 0.58f)
+            close()
+        }
+        drawPath(body, Color.White)
+        // Spitze
+        val tip = Path().apply {
+            moveTo(w * 0.18f, h * 0.58f)
+            lineTo(w * 0.42f, h * 0.82f)
+            lineTo(w * 0.1f, h * 0.9f)
+            close()
+        }
+        drawPath(tip, Color(0xFFFFE082))
     }
 }
 

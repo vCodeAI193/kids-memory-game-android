@@ -11,19 +11,24 @@ import com.memomonster.game.audio.MusicManager
 import com.memomonster.game.audio.SoundManager
 import com.memomonster.game.data.GameRepository
 import com.memomonster.game.feedback.HapticManager
+import com.memomonster.game.model.CUSTOM_MONSTER_ID
 import com.memomonster.game.model.Card
 import com.memomonster.game.model.Difficulty
+import com.memomonster.game.model.GameMode
 import com.memomonster.game.model.GameSettings
 import com.memomonster.game.model.GameState
 import com.memomonster.game.model.GameStats
 import com.memomonster.game.model.Highscore
+import com.memomonster.game.model.MonsterSpec
 import com.memomonster.game.model.buildShuffledCards
+import com.memomonster.game.model.jokerChargesAfterMatch
+import com.memomonster.game.model.pickNextSearchTarget
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 /** Sichtbarer Bildschirm – in der VM gehalten, damit er Rotation übersteht. */
-enum class Screen { START, GAME, WIN, SETTINGS, COLLECTION, TROPHIES }
+enum class Screen { START, GAME, WIN, SETTINGS, COLLECTION, TROPHIES, EDITOR }
 
 /**
  * Steuert eine Memory-Partie sowie Navigation, Timer, Einstellungen, Bestwerte
@@ -62,13 +67,20 @@ class GameViewModel(
     var selectedTheme by mutableStateOf(0)
         private set
 
+    // Selbst gestaltetes Monster (null, solange keines gespeichert ist).
+    var customSpec by mutableStateOf<MonsterSpec?>(null)
+        private set
+
     // Vorbelegt mit true, damit das Tutorial nicht kurz aufblitzt,
     // bevor der persistierte Wert geladen ist.
     private var tutorialSeen by mutableStateOf(true)
 
-    /** Tutorial nur im Spiel und nur, solange es noch nie geschlossen wurde. */
+    /**
+     * Tutorial nur im Spiel und nur, solange es noch nie geschlossen wurde.
+     * Es erklärt das Paare-Finden und passt daher nur zum klassischen Modus.
+     */
     val showTutorial: Boolean
-        get() = screen == Screen.GAME && !tutorialSeen
+        get() = screen == Screen.GAME && !tutorialSeen && state.mode == GameMode.CLASSIC
 
     // Anzahl der insgesamt verfügbaren Monstermotive (= Umfang des Sammelalbums).
     val totalMonsters = 16
@@ -116,6 +128,10 @@ class GameViewModel(
         viewModelScope.launch {
             repository.tutorialSeenFlow.collect { tutorialSeen = it }
         }
+        // Eigenes Monster beobachten.
+        viewModelScope.launch {
+            repository.customMonsterFlow.collect { customSpec = it }
+        }
     }
 
     // --- Zustands-/Navigations-Helfer (persistieren in den SavedStateHandle) --
@@ -132,13 +148,13 @@ class GameViewModel(
 
     // --- Navigation ----------------------------------------------------------
 
-    fun startGame(difficulty: Difficulty, playerCount: Int = 1) {
-        newGame(difficulty, playerCount)
+    fun startGame(difficulty: Difficulty, playerCount: Int = 1, mode: GameMode = GameMode.CLASSIC) {
+        newGame(difficulty, playerCount, mode)
         navigate(Screen.GAME)
     }
 
     fun playAgain() {
-        newGame(state.difficulty, state.playerCount)
+        newGame(state.difficulty, state.playerCount, state.mode)
         navigate(Screen.GAME)
     }
 
@@ -153,36 +169,64 @@ class GameViewModel(
 
     fun openTrophies() = navigate(Screen.TROPHIES)
 
+    fun openEditor() = navigate(Screen.EDITOR)
+
+    fun saveCustomMonster(spec: MonsterSpec) {
+        viewModelScope.launch {
+            repository.saveCustomMonster(spec)
+            navigate(Screen.COLLECTION)
+        }
+    }
+
     // --- Spielaufbau ---------------------------------------------------------
 
-    /** Startet eine neue Partie: mischen, kurz alle Karten zeigen, dann Timer starten. */
-    private fun newGame(difficulty: Difficulty, playerCount: Int) {
+    /**
+     * Startet eine neue Partie: mischen, kurz alle Karten zeigen (außer im
+     * Klang-Modus, wo es nichts zu sehen gibt), dann Timer starten.
+     */
+    private fun newGame(difficulty: Difficulty, playerCount: Int, mode: GameMode) {
         cancelJobs()
         firstFlippedId = null
         busy = false
 
-        // Während der Vorschau liegen alle Karten offen.
-        val cards = buildShuffledCards(difficulty, totalMonsters, faceUp = true)
+        val withPreview = mode != GameMode.SOUND
+        val cards = buildShuffledCards(
+            difficulty = difficulty,
+            totalMonsters = totalMonsters,
+            // Während der Vorschau liegen alle Karten offen.
+            faceUp = withPreview,
+            customEnabled = customSpec != null,
+        )
 
         updateState(
             GameState(
                 cards = cards,
                 difficulty = difficulty,
-                isPreviewing = true,
+                isPreviewing = withPreview,
                 playerCount = playerCount.coerceIn(1, 2),
+                mode = mode,
             )
         )
 
         viewModelScope.launch { repository.recordGameStarted() }
 
-        previewJob = viewModelScope.launch {
-            delay(previewMillis)
-            updateState(
-                state.copy(
-                    cards = state.cards.map { it.copy(isFaceUp = false) },
-                    isPreviewing = false,
+        if (withPreview) {
+            previewJob = viewModelScope.launch {
+                delay(previewMillis)
+                updateState(
+                    state.copy(
+                        cards = state.cards.map { it.copy(isFaceUp = false) },
+                        isPreviewing = false,
+                        searchTargetId = if (mode == GameMode.SEARCH) {
+                            pickNextSearchTarget(state.cards)
+                        } else {
+                            null
+                        },
+                    )
                 )
-            )
+                startTimer()
+            }
+        } else {
             startTimer()
         }
     }
@@ -217,8 +261,14 @@ class GameViewModel(
         val card = state.cards.firstOrNull { it.id == cardId } ?: return
         if (card.isFaceUp || card.isMatched) return
 
-        // Jedes Monster hat seine eigene „Stimme" beim Aufdecken.
-        soundManager.playVoice(card.monsterId)
+        if (state.mode == GameMode.SEARCH) {
+            onSearchGuess(card)
+            return
+        }
+
+        // Jedes Monster hat seine eigene „Stimme" beim Aufdecken; das eigene
+        // Monster klingt nach seiner gewählten Farbe.
+        soundManager.playVoice(voiceIdFor(card.monsterId))
         flip(cardId, faceUp = true)
 
         val first = firstFlippedId
@@ -228,6 +278,45 @@ class GameViewModel(
             updateState(state.copy(moves = state.moves + 1))
             evaluatePair(first, cardId)
             firstFlippedId = null
+        }
+    }
+
+    private fun voiceIdFor(monsterId: Int): Int =
+        if (monsterId == CUSTOM_MONSTER_ID) customSpec?.colorIndex ?: 0 else monsterId
+
+    /** Suchspiel: ein Tipp pro Zug – richtig deckt das Paar auf, falsch wackelt. */
+    private fun onSearchGuess(card: Card) {
+        val target = state.searchTargetId ?: return
+        updateState(state.copy(moves = state.moves + 1))
+
+        if (card.monsterId == target) {
+            val newStreak = state.streak + 1
+            val cards = state.cards.map { c ->
+                if (c.monsterId == target) c.copy(isFaceUp = true, isMatched = true) else c
+            }
+            updateState(
+                state.copy(
+                    cards = cards,
+                    streak = newStreak,
+                    playerScores = state.playerScores.toMutableList().also {
+                        it[state.currentPlayer] = it[state.currentPlayer] + 1
+                    },
+                    celebrations = if (newStreak >= 2) state.celebrations + 1 else state.celebrations,
+                    searchTargetId = pickNextSearchTarget(cards),
+                )
+            )
+            soundManager.playMatch((1f + 0.12f * (newStreak - 1)).coerceAtMost(1.5f))
+            hapticManager.tick()
+            checkWin()
+        } else {
+            busy = true
+            soundManager.playFail()
+            updateState(state.copy(streak = 0, shakingIds = setOf(card.id)))
+            evaluationJob = viewModelScope.launch {
+                delay(400)
+                updateState(state.copy(shakingIds = emptySet()))
+                busy = false
+            }
         }
     }
 
@@ -241,6 +330,12 @@ class GameViewModel(
             val scores = state.playerScores.toMutableList().also {
                 it[state.currentPlayer] = it[state.currentPlayer] + 1
             }
+            // Joker gibt es nur im klassischen 1-Spieler-Modus.
+            val (lupe, blitz) = if (state.mode == GameMode.CLASSIC && state.playerCount == 1) {
+                jokerChargesAfterMatch(newStreak, state.lupeCharges, state.blitzCharges)
+            } else {
+                state.lupeCharges to state.blitzCharges
+            }
             updateState(
                 state.copy(
                     cards = state.cards.map { c ->
@@ -250,6 +345,8 @@ class GameViewModel(
                     playerScores = scores,
                     // Ab zwei Treffern in Folge gibt es einen Mini-Konfetti-Burst.
                     celebrations = if (newStreak >= 2) state.celebrations + 1 else state.celebrations,
+                    lupeCharges = lupe,
+                    blitzCharges = blitz,
                 )
             )
             // Tonhöhe steigt mit der Serie (gedeckelt), als hörbare Belohnung.
@@ -277,6 +374,46 @@ class GameViewModel(
         }
     }
 
+    // --- Joker (nur 1-Spieler-Klassik) ----------------------------------------
+
+    /** Lupe: alle verdeckten Karten für kurze Zeit umdrehen. */
+    fun useLupe() {
+        if (state.lupeCharges <= 0 || busy || state.isPreviewing || state.isPaused || state.isWon) return
+        busy = true
+        updateState(state.copy(lupeCharges = state.lupeCharges - 1, isPeeking = true))
+        soundManager.playFlip()
+        evaluationJob = viewModelScope.launch {
+            delay(1500)
+            updateState(state.copy(isPeeking = false))
+            busy = false
+        }
+    }
+
+    /** Blitz: deckt ein zufälliges, noch verdecktes Paar automatisch auf. */
+    fun useBlitz() {
+        if (state.blitzCharges <= 0 || busy || state.isPreviewing || state.isPaused || state.isWon) return
+        // Nicht mitten in einem halben Zug (eine Karte offen) auslösen.
+        if (firstFlippedId != null) return
+
+        val remaining = state.cards.filter { !it.isMatched }.map { it.monsterId }.distinct()
+        val chosen = remaining.randomOrNull() ?: return
+
+        updateState(
+            state.copy(
+                blitzCharges = state.blitzCharges - 1,
+                cards = state.cards.map { c ->
+                    if (c.monsterId == chosen) c.copy(isFaceUp = true, isMatched = true) else c
+                },
+                playerScores = state.playerScores.toMutableList().also {
+                    it[state.currentPlayer] = it[state.currentPlayer] + 1
+                },
+            )
+        )
+        soundManager.playMatch()
+        hapticManager.tick()
+        checkWin()
+    }
+
     private fun flip(cardId: Int, faceUp: Boolean) {
         updateState(
             state.copy(
@@ -292,7 +429,8 @@ class GameViewModel(
 
         timerJob?.cancel()
         val s = state
-        val gameMonsters = s.cards.map { it.monsterId }.toSet()
+        // Das eigene Monster gehört nicht ins Sammelalbum der 16 Standard-Monster.
+        val gameMonsters = s.cards.map { it.monsterId }.filter { it in 0 until totalMonsters }.toSet()
         val newly = gameMonsters - unlockedMonsters
 
         soundManager.playWin()
@@ -301,7 +439,12 @@ class GameViewModel(
             repository.unlockMonsters(gameMonsters)
             if (s.playerCount == 1) {
                 val stars = s.difficulty.starsForMoves(s.moves)
-                val isRecord = repository.submitResult(s.difficulty, s.moves, s.elapsedSeconds, stars)
+                // Bestwerte gelten nur für den klassischen Modus (vergleichbare Züge).
+                val isRecord = if (s.mode == GameMode.CLASSIC) {
+                    repository.submitResult(s.difficulty, s.moves, s.elapsedSeconds, stars)
+                } else {
+                    false
+                }
                 repository.recordWin(s.difficulty, s.playerCount, s.elapsedSeconds, stars)
                 updateState(
                     state.copy(isWon = true, starsEarned = stars, isNewRecord = isRecord, newlyUnlocked = newly)
@@ -374,6 +517,10 @@ class GameViewModel(
         savedStateHandle[KEY_CURRENT_PLAYER] = s.currentPlayer
         savedStateHandle[KEY_SCORES] = s.playerScores.toIntArray()
         savedStateHandle[KEY_STREAK] = s.streak
+        savedStateHandle[KEY_MODE] = s.mode.name
+        savedStateHandle[KEY_SEARCH_TARGET] = s.searchTargetId ?: -1
+        savedStateHandle[KEY_LUPE] = s.lupeCharges
+        savedStateHandle[KEY_BLITZ] = s.blitzCharges
         // Karten liegen in id-Reihenfolge (ids werden beim Mischen als Index vergeben).
         savedStateHandle[KEY_MONSTERS] = IntArray(s.cards.size) { s.cards[it].monsterId }
         savedStateHandle[KEY_MATCHED] = BooleanArray(s.cards.size) { s.cards[it].isMatched }
@@ -414,6 +561,10 @@ class GameViewModel(
             )
         }
         val scores: IntArray = savedStateHandle[KEY_SCORES] ?: intArrayOf(0, 0)
+        val mode = GameMode.entries.firstOrNull {
+            it.name == savedStateHandle.get<String>(KEY_MODE)
+        } ?: GameMode.CLASSIC
+        val savedTarget: Int = savedStateHandle[KEY_SEARCH_TARGET] ?: -1
 
         state = GameState(
             cards = cards,
@@ -429,6 +580,14 @@ class GameViewModel(
             currentPlayer = savedStateHandle[KEY_CURRENT_PLAYER] ?: 0,
             playerScores = scores.toList(),
             streak = savedStateHandle[KEY_STREAK] ?: 0,
+            mode = mode,
+            searchTargetId = when {
+                mode != GameMode.SEARCH || won -> null
+                savedTarget >= 0 -> savedTarget
+                else -> pickNextSearchTarget(cards)
+            },
+            lupeCharges = savedStateHandle[KEY_LUPE] ?: 0,
+            blitzCharges = savedStateHandle[KEY_BLITZ] ?: 0,
         )
         screen = restoredScreen
 
@@ -451,5 +610,9 @@ class GameViewModel(
         const val KEY_STREAK = "streak"
         const val KEY_MONSTERS = "monsterIds"
         const val KEY_MATCHED = "matched"
+        const val KEY_MODE = "mode"
+        const val KEY_SEARCH_TARGET = "searchTarget"
+        const val KEY_LUPE = "lupeCharges"
+        const val KEY_BLITZ = "blitzCharges"
     }
 }
