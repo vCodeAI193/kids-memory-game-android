@@ -44,11 +44,16 @@ import androidx.compose.foundation.border
 import androidx.compose.ui.draw.alpha
 import com.memomonster.game.R
 import com.memomonster.game.model.GameSettings
+import com.memomonster.game.ui.components.BackGlyph
+import com.memomonster.game.ui.components.RoundIconButton
 import com.memomonster.game.ui.components.CARD_THEME_COUNT
 import com.memomonster.game.ui.components.CARD_THEME_WINS_REQUIRED
 import com.memomonster.game.ui.components.Star
 import com.memomonster.game.ui.components.drawCardBackTheme
 import com.memomonster.game.ui.components.grayscale
+import com.memomonster.game.ui.theme.AccentAction
+import com.memomonster.game.ui.theme.AccentNav
+import com.memomonster.game.ui.theme.AccentPause
 import com.memomonster.game.ui.theme.MonsterColors
 import com.memomonster.game.ui.theme.MonsterYellow
 
@@ -77,24 +82,17 @@ fun SettingsScreen(
     ) {
         // Kopfzeile mit Zurück-Button.
         Row(verticalAlignment = Alignment.CenterVertically) {
-            val backDesc = stringResource(R.string.cd_back)
-            Box(
-                modifier = Modifier
-                    .size(52.dp)
-                    .clip(CircleShape)
-                    .background(MonsterColors[5])
-                    .clickable { onBack() }
-                    .semantics { contentDescription = backDesc },
-                contentAlignment = Alignment.Center,
-            ) {
-                BackArrow()
-            }
+            RoundIconButton(
+                color = AccentNav,
+                contentDescription = stringResource(R.string.cd_back),
+                onClick = onBack,
+            ) { BackGlyph() }
             Spacer(Modifier.width(16.dp))
             Text(
                 text = stringResource(R.string.settings_title),
                 fontSize = 30.sp,
                 fontWeight = FontWeight.Black,
-                color = MonsterColors[5],
+                color = AccentNav,
             )
         }
 
@@ -111,7 +109,7 @@ fun SettingsScreen(
 
         SettingRow(
             label = stringResource(R.string.setting_music),
-            iconColor = MonsterColors[3],
+            iconColor = AccentAction,
             checked = settings.musicEnabled,
             onToggle = onToggleMusic,
         ) { MusicIcon() }
@@ -120,7 +118,7 @@ fun SettingsScreen(
 
         SettingRow(
             label = stringResource(R.string.setting_haptics),
-            iconColor = MonsterColors[4],
+            iconColor = AccentPause,
             checked = settings.hapticsEnabled,
             onToggle = onToggleHaptics,
         ) { VibrationIcon() }
@@ -211,7 +209,7 @@ private fun ThemePreview(
             .clickable(enabled = isUnlocked) { onSelect() }
             .border(
                 width = if (isSelected) 4.dp else 1.dp,
-                color = if (isSelected) MonsterColors[3] else Color(0x22000000),
+                color = if (isSelected) AccentAction else Color(0x22000000),
                 shape = RoundedCornerShape(14.dp),
             )
             .padding(8.dp)
@@ -294,18 +292,6 @@ private fun SettingRow(
 
 // --- Symbole -----------------------------------------------------------------
 
-@Composable
-private fun BackArrow() {
-    Canvas(modifier = Modifier.size(24.dp)) {
-        val stroke = size.minDimension * 0.14f
-        val path = Path().apply {
-            moveTo(size.width * 0.6f, size.height * 0.2f)
-            lineTo(size.width * 0.3f, size.height * 0.5f)
-            lineTo(size.width * 0.6f, size.height * 0.8f)
-        }
-        drawPath(path, Color.White, style = Stroke(width = stroke))
-    }
-}
 
 @Composable
 private fun SoundIcon() {

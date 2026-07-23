@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -40,12 +39,20 @@ import com.memomonster.game.R
 import com.memomonster.game.model.Difficulty
 import com.memomonster.game.model.GameMode
 import com.memomonster.game.model.Highscore
+import com.memomonster.game.ui.components.GearGlyph
+import com.memomonster.game.ui.components.MagnifierGlyph
 import com.memomonster.game.ui.components.MonsterFace
+import com.memomonster.game.ui.components.NoteGlyph
+import com.memomonster.game.ui.components.PlayGlyph
+import com.memomonster.game.ui.components.RoundIconButton
 import com.memomonster.game.ui.components.StarRow
-import com.memomonster.game.ui.theme.MonsterColors
+import com.memomonster.game.ui.components.TrophyGlyph
+import com.memomonster.game.ui.theme.AccentAction
+import com.memomonster.game.ui.theme.AccentNav
 import com.memomonster.game.ui.theme.MonsterGreen
 import com.memomonster.game.ui.theme.MonsterOrange
 import com.memomonster.game.ui.theme.MonsterRed
+import com.memomonster.game.ui.theme.TextDark
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -84,7 +91,7 @@ fun StartScreen(
                 text = "Memo Monster",
                 fontSize = 44.sp,
                 fontWeight = FontWeight.Black,
-                color = MonsterColors[5],
+                color = AccentNav,
                 textAlign = TextAlign.Center,
             )
 
@@ -139,48 +146,28 @@ fun StartScreen(
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            val collectionDesc = stringResource(R.string.cd_collection)
-            Box(
-                modifier = Modifier
-                    .size(52.dp)
-                    .clip(CircleShape)
-                    .background(Color(0x22000000))
-                    .clickable { onOpenCollection() }
-                    .semantics { contentDescription = collectionDesc },
-                contentAlignment = Alignment.Center,
-            ) {
-                MonsterFace(monsterId = 2, modifier = Modifier.size(38.dp))
-            }
+            RoundIconButton(
+                color = Color(0x22000000),
+                contentDescription = stringResource(R.string.cd_collection),
+                onClick = onOpenCollection,
+            ) { MonsterFace(monsterId = 2, modifier = Modifier.size(38.dp)) }
 
-            val trophyDesc = stringResource(R.string.cd_trophies)
-            Box(
-                modifier = Modifier
-                    .size(52.dp)
-                    .clip(CircleShape)
-                    .background(Color(0x22000000))
-                    .clickable { onOpenTrophies() }
-                    .semantics { contentDescription = trophyDesc },
-                contentAlignment = Alignment.Center,
-            ) {
-                TrophyIcon()
-            }
+            RoundIconButton(
+                color = Color(0x22000000),
+                contentDescription = stringResource(R.string.cd_trophies),
+                onClick = onOpenTrophies,
+            ) { TrophyGlyph() }
         }
 
         // Einstellungen-Zahnrad oben rechts.
-        val settingsDesc = stringResource(R.string.cd_settings)
-        Box(
+        RoundIconButton(
+            color = Color(0x22000000),
+            contentDescription = stringResource(R.string.cd_settings),
+            onClick = onOpenSettings,
             modifier = Modifier
                 .align(Alignment.TopEnd)
-                .padding(16.dp)
-                .size(52.dp)
-                .clip(CircleShape)
-                .background(Color(0x22000000))
-                .clickable { onOpenSettings() }
-                .semantics { contentDescription = settingsDesc },
-            contentAlignment = Alignment.Center,
-        ) {
-            GearIcon()
-        }
+                .padding(16.dp),
+        ) { GearGlyph() }
     }
 }
 
@@ -191,7 +178,7 @@ private fun GameModeOption(
     isSelected: Boolean,
     onSelect: () -> Unit,
 ) {
-    val accent = MonsterColors[5]
+    val accent = AccentNav
     val desc = stringResource(
         when (mode) {
             GameMode.CLASSIC -> R.string.cd_mode_classic
@@ -215,8 +202,8 @@ private fun GameModeOption(
     ) {
         when (mode) {
             GameMode.CLASSIC -> EyeIcon()
-            GameMode.SOUND -> NoteIcon()
-            GameMode.SEARCH -> MagnifierIcon()
+            GameMode.SOUND -> NoteGlyph(modifier = Modifier.size(30.dp), tint = TextDark)
+            GameMode.SEARCH -> MagnifierGlyph(modifier = Modifier.size(30.dp), tint = TextDark)
         }
     }
 }
@@ -226,7 +213,6 @@ private fun EyeIcon() {
     androidx.compose.foundation.Canvas(modifier = Modifier.size(30.dp)) {
         val w = size.width
         val h = size.height
-        val outline = Color(0xFF3E2723)
         // Augenform (Mandel) über zwei Bögen
         val eye = androidx.compose.ui.graphics.Path().apply {
             moveTo(w * 0.05f, h * 0.5f)
@@ -235,39 +221,8 @@ private fun EyeIcon() {
             close()
         }
         drawPath(eye, Color.White)
-        drawPath(eye, outline, style = androidx.compose.ui.graphics.drawscope.Stroke(width = w * 0.06f))
-        drawCircle(outline, radius = w * 0.16f, center = Offset(w * 0.5f, h * 0.5f))
-    }
-}
-
-@Composable
-private fun NoteIcon() {
-    androidx.compose.foundation.Canvas(modifier = Modifier.size(30.dp)) {
-        val w = size.width
-        val h = size.height
-        val c = Color(0xFF3E2723)
-        drawLine(c, Offset(w * 0.62f, h * 0.12f), Offset(w * 0.62f, h * 0.72f), strokeWidth = w * 0.09f)
-        val flag = androidx.compose.ui.graphics.Path().apply {
-            moveTo(w * 0.62f, h * 0.12f)
-            quadraticBezierTo(w * 0.95f, h * 0.22f, w * 0.70f, h * 0.42f)
-            quadraticBezierTo(w * 0.82f, h * 0.26f, w * 0.62f, h * 0.24f)
-            close()
-        }
-        drawPath(flag, c)
-        drawCircle(c, radius = w * 0.15f, center = Offset(w * 0.47f, h * 0.76f))
-    }
-}
-
-@Composable
-private fun MagnifierIcon() {
-    androidx.compose.foundation.Canvas(modifier = Modifier.size(30.dp)) {
-        val w = size.width
-        val h = size.height
-        val c = Color(0xFF3E2723)
-        val stroke = w * 0.09f
-        drawCircle(c, radius = w * 0.28f, center = Offset(w * 0.42f, h * 0.42f),
-            style = androidx.compose.ui.graphics.drawscope.Stroke(width = stroke))
-        drawLine(c, Offset(w * 0.63f, h * 0.63f), Offset(w * 0.88f, h * 0.88f), strokeWidth = stroke * 1.3f)
+        drawPath(eye, TextDark, style = androidx.compose.ui.graphics.drawscope.Stroke(width = w * 0.06f))
+        drawCircle(TextDark, radius = w * 0.16f, center = Offset(w * 0.5f, h * 0.5f))
     }
 }
 
@@ -278,7 +233,7 @@ private fun PlayerModeOption(
     isSelected: Boolean,
     onSelect: () -> Unit,
 ) {
-    val accent = MonsterColors[3]
+    val accent = AccentAction
     val desc = stringResource(
         if (playerCount == 1) R.string.cd_one_player else R.string.cd_two_players
     )
@@ -368,62 +323,6 @@ private fun DifficultyOption(
 }
 
 @Composable
-private fun TrophyIcon() {
-    androidx.compose.foundation.Canvas(modifier = Modifier.size(28.dp)) {
-        val w = size.width
-        val h = size.height
-        val gold = Color(0xFFFFC107)
-        // Kelch
-        val cup = androidx.compose.ui.graphics.Path().apply {
-            moveTo(w * 0.25f, h * 0.12f)
-            lineTo(w * 0.75f, h * 0.12f)
-            lineTo(w * 0.68f, h * 0.55f)
-            quadraticBezierTo(w * 0.5f, h * 0.68f, w * 0.32f, h * 0.55f)
-            close()
-        }
-        drawPath(cup, gold)
-        // Henkel
-        val stroke = w * 0.07f
-        drawArc(
-            color = gold,
-            startAngle = -90f, sweepAngle = 180f, useCenter = false,
-            topLeft = Offset(w * 0.70f, h * 0.14f),
-            size = androidx.compose.ui.geometry.Size(w * 0.22f, h * 0.30f),
-            style = androidx.compose.ui.graphics.drawscope.Stroke(width = stroke),
-        )
-        drawArc(
-            color = gold,
-            startAngle = 90f, sweepAngle = 180f, useCenter = false,
-            topLeft = Offset(w * 0.08f, h * 0.14f),
-            size = androidx.compose.ui.geometry.Size(w * 0.22f, h * 0.30f),
-            style = androidx.compose.ui.graphics.drawscope.Stroke(width = stroke),
-        )
-        // Fuß
-        drawRect(gold, topLeft = Offset(w * 0.44f, h * 0.62f), size = androidx.compose.ui.geometry.Size(w * 0.12f, h * 0.16f))
-        drawRect(gold, topLeft = Offset(w * 0.3f, h * 0.78f), size = androidx.compose.ui.geometry.Size(w * 0.4f, h * 0.10f))
-    }
-}
-
-@Composable
-private fun GearIcon() {
-    androidx.compose.foundation.Canvas(modifier = Modifier.size(28.dp)) {
-        val cx = size.width / 2f
-        val cy = size.height / 2f
-        val outer = size.minDimension * 0.42f
-        val inner = size.minDimension * 0.20f
-        // Acht Zähne als kleine Rechtecke rund um die Mitte.
-        for (i in 0 until 8) {
-            val angle = i * Math.PI / 4
-            val x = cx + (outer * Math.cos(angle)).toFloat()
-            val y = cy + (outer * Math.sin(angle)).toFloat()
-            drawCircle(Color(0xFF3E2723), radius = size.minDimension * 0.09f, center = Offset(x, y))
-        }
-        drawCircle(Color(0xFF3E2723), radius = outer * 0.8f, center = Offset(cx, cy))
-        drawCircle(Color(0xFFFFF8E7), radius = inner, center = Offset(cx, cy))
-    }
-}
-
-@Composable
 private fun PlayButton(onClick: () -> Unit) {
     val transition = rememberInfiniteTransition(label = "playPulse")
     val pulse by transition.animateFloat(
@@ -436,29 +335,13 @@ private fun PlayButton(onClick: () -> Unit) {
         label = "pulse",
     )
 
-    Box(
-        modifier = Modifier
-            .scale(pulse)
-            .size(120.dp)
-            .clip(CircleShape)
-            .background(MonsterColors[3])
-            .clickable { onClick() },
-        contentAlignment = Alignment.Center,
+    RoundIconButton(
+        color = AccentAction,
+        contentDescription = stringResource(R.string.play),
+        onClick = onClick,
+        modifier = Modifier.scale(pulse),
+        size = 120.dp,
     ) {
-        // Großes weißes Play-Dreieck.
-        PlayTriangle()
-    }
-}
-
-@Composable
-private fun PlayTriangle() {
-    androidx.compose.foundation.Canvas(modifier = Modifier.size(56.dp)) {
-        val path = androidx.compose.ui.graphics.Path().apply {
-            moveTo(size.width * 0.2f, size.height * 0.15f)
-            lineTo(size.width * 0.2f, size.height * 0.85f)
-            lineTo(size.width * 0.85f, size.height * 0.5f)
-            close()
-        }
-        drawPath(path, Color.White)
+        PlayGlyph(modifier = Modifier.size(56.dp))
     }
 }

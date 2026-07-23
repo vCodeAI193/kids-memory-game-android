@@ -31,16 +31,14 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.memomonster.game.R
+import com.memomonster.game.ui.theme.AccentAction
 import com.memomonster.game.ui.theme.MatchGlow
-import com.memomonster.game.ui.theme.MonsterColors
 import kotlinx.coroutines.delay
 
 // Demo-Monster für das Tutorial.
@@ -136,18 +134,12 @@ fun TutorialOverlay(
             Spacer(Modifier.height(56.dp))
 
             // Verstanden -> Spiel starten.
-            val doneDesc = stringResource(R.string.cd_tutorial_done)
-            Box(
-                modifier = Modifier
-                    .size(110.dp)
-                    .clip(CircleShape)
-                    .background(MonsterColors[3])
-                    .clickable(onClick = onDismiss)
-                    .semantics { contentDescription = doneDesc },
-                contentAlignment = Alignment.Center,
-            ) {
-                PlayGlyph()
-            }
+            RoundIconButton(
+                color = AccentAction,
+                contentDescription = stringResource(R.string.cd_tutorial_done),
+                onClick = onDismiss,
+                size = 110.dp,
+            ) { PlayGlyph(modifier = Modifier.size(48.dp)) }
         }
     }
 }
@@ -211,27 +203,13 @@ private fun HandPointer(modifier: Modifier = Modifier) {
 
 @Composable
 private fun CheckMark(modifier: Modifier = Modifier) {
-    Canvas(modifier = modifier) {
-        drawCircle(Color(0xFF4CAF50))
-        val stroke = size.minDimension * 0.14f
-        val path = Path().apply {
-            moveTo(size.width * 0.28f, size.height * 0.52f)
-            lineTo(size.width * 0.45f, size.height * 0.68f)
-            lineTo(size.width * 0.74f, size.height * 0.34f)
-        }
-        drawPath(path, Color.White, style = Stroke(width = stroke))
+    Box(
+        modifier = modifier
+            .clip(CircleShape)
+            .background(Color(0xFF4CAF50)),
+        contentAlignment = Alignment.Center,
+    ) {
+        CheckGlyph(modifier = Modifier.size(28.dp))
     }
 }
 
-@Composable
-private fun PlayGlyph() {
-    Canvas(modifier = Modifier.size(48.dp)) {
-        val path = Path().apply {
-            moveTo(size.width * 0.25f, size.height * 0.15f)
-            lineTo(size.width * 0.25f, size.height * 0.85f)
-            lineTo(size.width * 0.85f, size.height * 0.5f)
-            close()
-        }
-        drawPath(path, Color.White)
-    }
-}

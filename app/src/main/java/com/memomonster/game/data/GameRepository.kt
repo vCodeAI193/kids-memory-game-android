@@ -230,13 +230,11 @@ class GameRepository(context: Context) {
         stars: Int,
     ): Boolean {
         val prefs = store.data.first()
-        val prevMoves = prefs[movesKey(difficulty)] ?: 0
-        val prevSeconds = prefs[secondsKey(difficulty)] ?: 0
-
-        val isFirst = prevMoves == 0
-        val fewerMoves = moves < prevMoves
-        val sameMovesFaster = moves == prevMoves && seconds < prevSeconds
-        val isNewRecord = isFirst || fewerMoves || sameMovesFaster
+        val previous = Highscore(
+            bestMoves = prefs[movesKey(difficulty)] ?: 0,
+            bestSeconds = prefs[secondsKey(difficulty)] ?: 0,
+        )
+        val isNewRecord = previous.isImprovedBy(moves, seconds)
 
         if (isNewRecord) {
             store.edit {

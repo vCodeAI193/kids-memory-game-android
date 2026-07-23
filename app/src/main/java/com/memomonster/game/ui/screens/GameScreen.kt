@@ -1,6 +1,5 @@
 package com.memomonster.game.ui.screens
 
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -16,35 +15,43 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.windowsizeclass.WindowSizeClass
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.runtime.key
 import com.memomonster.game.R
 import com.memomonster.game.model.CUSTOM_MONSTER_ID
 import com.memomonster.game.model.GameMode
 import com.memomonster.game.model.GameState
 import com.memomonster.game.model.MonsterSpec
+import com.memomonster.game.ui.components.BoltGlyph
 import com.memomonster.game.ui.components.GameGrid
+import com.memomonster.game.ui.components.HomeGlyph
+import com.memomonster.game.ui.components.IconValuePill
+import com.memomonster.game.ui.components.MagnifierGlyph
 import com.memomonster.game.ui.components.MonsterFace
+import com.memomonster.game.ui.components.PauseGlyph
+import com.memomonster.game.ui.components.PlayGlyph
 import com.memomonster.game.ui.components.PlayerPill
+import com.memomonster.game.ui.components.RoundIconButton
 import com.memomonster.game.ui.components.TutorialOverlay
+import com.memomonster.game.ui.components.formatTime
+import com.memomonster.game.ui.theme.AccentAction
+import com.memomonster.game.ui.theme.AccentNav
+import com.memomonster.game.ui.theme.AccentPause
 import com.memomonster.game.ui.theme.MonsterColors
+import com.memomonster.game.ui.theme.TextDark
 import nl.dionsegijn.konfetti.compose.KonfettiView
 import nl.dionsegijn.konfetti.core.Party
 import nl.dionsegijn.konfetti.core.Position
@@ -52,8 +59,9 @@ import nl.dionsegijn.konfetti.core.emitter.Emitter
 import java.util.concurrent.TimeUnit
 
 /**
- * Spielbildschirm: Kopfzeile mit Home-, Pause-Button, Timer und Züge-Zähler,
- * darunter das responsive Kartenraster. Bei Pause liegt ein Overlay darüber.
+ * Spielbildschirm: Kopfzeile mit Home-, Pause-Button, Modus-abhängigen Anzeigen
+ * (Timer/Züge, Spieler-Pillen oder Suchziel) und Jokern, darunter das
+ * responsive Kartenraster. Bei Pause bzw. Tutorial liegt ein Overlay darüber.
  */
 @Composable
 fun GameScreen(
@@ -160,14 +168,11 @@ private fun GameHeader(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        val homeDesc = stringResource(R.string.cd_home)
-        CircleButton(
-            color = MonsterColors[5],
+        RoundIconButton(
+            color = AccentNav,
+            contentDescription = stringResource(R.string.cd_home),
             onClick = onHome,
-            modifier = Modifier.semantics { contentDescription = homeDesc },
-        ) {
-            HomeIcon()
-        }
+        ) { HomeGlyph() }
 
         Spacer(Modifier.weight(1f))
 
@@ -193,64 +198,45 @@ private fun GameHeader(
                 modifier = Modifier.semantics { contentDescription = p2Desc },
             )
         } else {
-            // Timer-Pille (mm:ss)
             val timeDesc = stringResource(R.string.cd_elapsed_time, formatTime(state.elapsedSeconds))
-            InfoPill(
+            IconValuePill(
                 iconColor = MonsterColors[7],
                 iconText = "⏱",
+                value = formatTime(state.elapsedSeconds),
                 modifier = Modifier.semantics { contentDescription = timeDesc },
-            ) {
-                Text(
-                    text = formatTime(state.elapsedSeconds),
-                    fontSize = 24.sp,
-                    fontWeight = FontWeight.Black,
-                    color = MaterialTheme.colorScheme.onBackground,
-                )
-            }
+            )
 
-            // Züge-Zähler
             val movesDesc = stringResource(R.string.cd_move_count, state.moves)
-            InfoPill(
+            IconValuePill(
                 iconColor = MonsterColors[1],
                 iconText = "↺",
+                value = state.moves.toString(),
                 modifier = Modifier.semantics { contentDescription = movesDesc },
-            ) {
-                Text(
-                    text = state.moves.toString(),
-                    fontSize = 24.sp,
-                    fontWeight = FontWeight.Black,
-                    color = MaterialTheme.colorScheme.onBackground,
-                )
-            }
+            )
         }
 
         // Joker gibt es nur im klassischen 1-Spieler-Modus.
         if (state.mode == GameMode.CLASSIC && state.playerCount == 1) {
-            val lupeDesc = stringResource(R.string.cd_joker_lupe, state.lupeCharges)
             JokerButton(
                 charges = state.lupeCharges,
                 color = MonsterColors[1],
+                contentDescription = stringResource(R.string.cd_joker_lupe, state.lupeCharges),
                 onClick = onUseLupe,
-                modifier = Modifier.semantics { contentDescription = lupeDesc },
-            ) { JokerMagnifierIcon() }
+            ) { MagnifierGlyph() }
 
-            val blitzDesc = stringResource(R.string.cd_joker_blitz, state.blitzCharges)
             JokerButton(
                 charges = state.blitzCharges,
                 color = MonsterColors[2],
+                contentDescription = stringResource(R.string.cd_joker_blitz, state.blitzCharges),
                 onClick = onUseBlitz,
-                modifier = Modifier.semantics { contentDescription = blitzDesc },
-            ) { JokerBoltIcon() }
+            ) { BoltGlyph() }
         }
 
-        val pauseDesc = stringResource(R.string.cd_pause)
-        CircleButton(
-            color = if (pauseEnabled) MonsterColors[4] else Color(0xFFBDBDBD),
+        RoundIconButton(
+            color = if (pauseEnabled) AccentPause else Color(0xFFBDBDBD),
+            contentDescription = stringResource(R.string.cd_pause),
             onClick = { if (pauseEnabled) onTogglePause() },
-            modifier = Modifier.semantics { contentDescription = pauseDesc },
-        ) {
-            PauseIcon()
-        }
+        ) { PauseGlyph() }
     }
 }
 
@@ -266,7 +252,7 @@ private fun SearchTargetPill(targetId: Int, customSpec: MonsterSpec?) {
             .semantics { contentDescription = desc },
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        JokerMagnifierIcon(tint = Color(0xFF3E2723))
+        MagnifierGlyph(tint = TextDark)
         Spacer(Modifier.width(8.dp))
         if (targetId == CUSTOM_MONSTER_ID && customSpec != null) {
             MonsterFace(spec = customSpec, modifier = Modifier.size(40.dp))
@@ -276,22 +262,22 @@ private fun SearchTargetPill(targetId: Int, customSpec: MonsterSpec?) {
     }
 }
 
-/** Runder Joker-Button mit Ladungs-Badge; ausgegraut ohne Ladungen. */
+/** Joker-Button mit Ladungs-Badge; ausgegraut ohne Ladungen. */
 @Composable
 private fun JokerButton(
     charges: Int,
     color: Color,
+    contentDescription: String,
     onClick: () -> Unit,
-    modifier: Modifier = Modifier,
     content: @Composable () -> Unit,
 ) {
-    Box(modifier = modifier) {
-        CircleButton(
+    Box {
+        RoundIconButton(
             color = if (charges > 0) color else Color(0xFFBDBDBD),
-            onClick = { if (charges > 0) onClick() },
-        ) {
-            content()
-        }
+            contentDescription = contentDescription,
+            onClick = onClick,
+            enabled = charges > 0,
+        ) { content() }
         if (charges > 0) {
             Box(
                 modifier = Modifier
@@ -305,95 +291,10 @@ private fun JokerButton(
                     text = charges.toString(),
                     fontSize = 12.sp,
                     fontWeight = FontWeight.Black,
-                    color = Color(0xFF3E2723),
+                    color = TextDark,
                 )
             }
         }
-    }
-}
-
-@Composable
-private fun JokerMagnifierIcon(tint: Color = Color.White) {
-    Canvas(modifier = Modifier.size(22.dp)) {
-        val w = size.width
-        val h = size.height
-        val stroke = w * 0.11f
-        drawCircle(
-            tint,
-            radius = w * 0.28f,
-            center = Offset(w * 0.42f, h * 0.42f),
-            style = androidx.compose.ui.graphics.drawscope.Stroke(width = stroke),
-        )
-        drawLine(tint, Offset(w * 0.63f, h * 0.63f), Offset(w * 0.9f, h * 0.9f), strokeWidth = stroke * 1.3f)
-    }
-}
-
-@Composable
-private fun JokerBoltIcon() {
-    Canvas(modifier = Modifier.size(22.dp)) {
-        val w = size.width
-        val h = size.height
-        val bolt = Path().apply {
-            moveTo(w * 0.6f, 0f)
-            lineTo(w * 0.2f, h * 0.55f)
-            lineTo(w * 0.45f, h * 0.55f)
-            lineTo(w * 0.4f, h)
-            lineTo(w * 0.8f, h * 0.4f)
-            lineTo(w * 0.55f, h * 0.4f)
-            close()
-        }
-        drawPath(bolt, Color.White)
-    }
-}
-
-@Composable
-private fun InfoPill(
-    iconColor: Color,
-    iconText: String,
-    modifier: Modifier = Modifier,
-    content: @Composable () -> Unit,
-) {
-    Row(
-        modifier = modifier
-            .clip(RoundedCornerShape(24.dp))
-            .background(Color.White)
-            .padding(horizontal = 14.dp, vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Box(
-            modifier = Modifier
-                .size(26.dp)
-                .clip(CircleShape)
-                .background(iconColor),
-            contentAlignment = Alignment.Center,
-        ) {
-            Text(iconText, fontSize = 15.sp, color = Color.White, fontWeight = FontWeight.Bold)
-        }
-        Spacer(Modifier.width(8.dp))
-        content()
-    }
-}
-
-@Composable
-private fun CircleButton(
-    color: Color,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    content: @Composable () -> Unit,
-) {
-    Box(
-        modifier = modifier
-            .size(52.dp)
-            .clip(CircleShape)
-            .background(color)
-            .clickable(
-                interactionSource = remember { MutableInteractionSource() },
-                indication = null,
-                onClick = onClick,
-            ),
-        contentAlignment = Alignment.Center,
-    ) {
-        content()
     }
 }
 
@@ -412,81 +313,21 @@ private fun PauseOverlay(onResume: () -> Unit, onHome: () -> Unit) {
         contentAlignment = Alignment.Center,
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            val resumeDesc = stringResource(R.string.cd_resume)
-            Box(
-                modifier = Modifier
-                    .size(120.dp)
-                    .clip(CircleShape)
-                    .background(MonsterColors[3])
-                    .clickable(onClick = onResume)
-                    .semantics { contentDescription = resumeDesc },
-                contentAlignment = Alignment.Center,
-            ) {
-                PlayTriangle()
-            }
+            RoundIconButton(
+                color = AccentAction,
+                contentDescription = stringResource(R.string.cd_resume),
+                onClick = onResume,
+                size = 120.dp,
+            ) { PlayGlyph(modifier = Modifier.size(52.dp)) }
+
             Spacer(Modifier.size(24.dp))
-            val homeDesc = stringResource(R.string.cd_home)
-            Box(
-                modifier = Modifier
-                    .size(64.dp)
-                    .clip(CircleShape)
-                    .background(MonsterColors[5])
-                    .clickable(onClick = onHome)
-                    .semantics { contentDescription = homeDesc },
-                contentAlignment = Alignment.Center,
-            ) {
-                HomeIcon()
-            }
+
+            RoundIconButton(
+                color = AccentNav,
+                contentDescription = stringResource(R.string.cd_home),
+                onClick = onHome,
+                size = 64.dp,
+            ) { HomeGlyph() }
         }
-    }
-}
-
-private fun formatTime(totalSeconds: Int): String {
-    val m = totalSeconds / 60
-    val s = totalSeconds % 60
-    return "%d:%02d".format(m, s)
-}
-
-@Composable
-private fun HomeIcon() {
-    Canvas(modifier = Modifier.size(24.dp)) {
-        val w = size.width
-        val h = size.height
-        val roof = Path().apply {
-            moveTo(w * 0.5f, h * 0.1f)
-            lineTo(w * 0.95f, h * 0.5f)
-            lineTo(w * 0.05f, h * 0.5f)
-            close()
-        }
-        drawPath(roof, Color.White)
-        drawRect(
-            color = Color.White,
-            topLeft = Offset(w * 0.2f, h * 0.5f),
-            size = Size(w * 0.6f, h * 0.4f),
-        )
-    }
-}
-
-@Composable
-private fun PauseIcon() {
-    Canvas(modifier = Modifier.size(22.dp)) {
-        val w = size.width
-        val h = size.height
-        val barW = w * 0.28f
-        drawRect(Color.White, topLeft = Offset(w * 0.14f, h * 0.1f), size = Size(barW, h * 0.8f))
-        drawRect(Color.White, topLeft = Offset(w * 0.58f, h * 0.1f), size = Size(barW, h * 0.8f))
-    }
-}
-
-@Composable
-private fun PlayTriangle() {
-    Canvas(modifier = Modifier.size(52.dp)) {
-        val path = Path().apply {
-            moveTo(size.width * 0.25f, size.height * 0.15f)
-            lineTo(size.width * 0.25f, size.height * 0.85f)
-            lineTo(size.width * 0.85f, size.height * 0.5f)
-            close()
-        }
-        drawPath(path, Color.White)
     }
 }

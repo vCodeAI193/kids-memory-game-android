@@ -24,7 +24,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.memomonster.game.ui.theme.MonsterColors
+import com.memomonster.game.ui.theme.AccentAction
+import com.memomonster.game.ui.theme.AccentPause
+import com.memomonster.game.ui.theme.TextDark
 
 // Feste Monster-Avatare für Spieler 1 und 2 (in Game- und WinScreen identisch).
 val PlayerAvatarIds = listOf(0, 5)
@@ -40,7 +42,7 @@ fun PlayerPill(
     active: Boolean,
     modifier: Modifier = Modifier,
 ) {
-    val accent = MonsterColors[if (playerIndex == 0) 3 else 4]
+    val accent = if (playerIndex == 0) AccentAction else AccentPause
 
     val pulse = if (active) {
         val transition = rememberInfiniteTransition(label = "playerPulse")
@@ -80,7 +82,7 @@ fun PlayerPill(
             text = score.toString(),
             fontSize = 22.sp,
             fontWeight = FontWeight.Black,
-            color = Color(0xFF3E2723),
+            color = TextDark,
         )
     }
 }

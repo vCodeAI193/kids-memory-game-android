@@ -63,6 +63,12 @@ fun buildShuffledCards(
 }
 
 /**
+ * Spaltenzahl im Querformat: Die Karten verteilen sich auf genau zwei Reihen,
+ * damit das ganze Feld ohne Scrollen sichtbar ist (12/16/20 → 6/8/10).
+ */
+fun landscapeColumns(cardCount: Int): Int = ((cardCount + 1) / 2).coerceAtLeast(1)
+
+/**
  * Wählt das nächste Suchziel im Suchspiel-Modus: ein zufälliges Monster,
  * das noch nicht gefunden wurde; null, wenn alle gefunden sind.
  */

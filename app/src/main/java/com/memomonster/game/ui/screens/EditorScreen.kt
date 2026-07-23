@@ -1,6 +1,5 @@
 package com.memomonster.game.ui.screens
 
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -29,17 +28,19 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.memomonster.game.R
 import com.memomonster.game.model.MonsterSpec
+import com.memomonster.game.ui.components.BackGlyph
+import com.memomonster.game.ui.components.CheckGlyph
 import com.memomonster.game.ui.components.MonsterFace
+import com.memomonster.game.ui.components.RoundIconButton
+import com.memomonster.game.ui.theme.AccentAction
+import com.memomonster.game.ui.theme.AccentNav
 import com.memomonster.game.ui.theme.MonsterColors
 
 /**
@@ -71,24 +72,17 @@ fun EditorScreen(
                 .padding(vertical = 16.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            val backDesc = stringResource(R.string.cd_back)
-            Box(
-                modifier = Modifier
-                    .size(52.dp)
-                    .clip(CircleShape)
-                    .background(MonsterColors[5])
-                    .clickable { onBack() }
-                    .semantics { contentDescription = backDesc },
-                contentAlignment = Alignment.Center,
-            ) {
-                BackGlyph()
-            }
+            RoundIconButton(
+                color = AccentNav,
+                contentDescription = stringResource(R.string.cd_back),
+                onClick = onBack,
+            ) { BackGlyph() }
             Spacer(Modifier.width(16.dp))
             Text(
                 text = stringResource(R.string.editor_title),
                 fontSize = 28.sp,
                 fontWeight = FontWeight.Black,
-                color = MonsterColors[5],
+                color = AccentNav,
             )
         }
 
@@ -168,19 +162,13 @@ fun EditorScreen(
         Spacer(Modifier.height(28.dp))
 
         // Speichern (großes Häkchen).
-        val saveDesc = stringResource(R.string.cd_editor_save)
-        Box(
-            modifier = Modifier
-                .align(Alignment.CenterHorizontally)
-                .size(84.dp)
-                .clip(CircleShape)
-                .background(MonsterColors[3])
-                .clickable { onSave(spec) }
-                .semantics { contentDescription = saveDesc },
-            contentAlignment = Alignment.Center,
-        ) {
-            CheckGlyph()
-        }
+        RoundIconButton(
+            color = AccentAction,
+            contentDescription = stringResource(R.string.cd_editor_save),
+            onClick = { onSave(spec) },
+            modifier = Modifier.align(Alignment.CenterHorizontally),
+            size = 84.dp,
+        ) { CheckGlyph(modifier = Modifier.size(40.dp)) }
 
         Spacer(Modifier.height(24.dp))
     }
@@ -210,7 +198,7 @@ private fun SelectableCircle(
             .clip(CircleShape)
             .border(
                 width = if (isSelected) 4.dp else 1.dp,
-                color = if (isSelected) MonsterColors[3] else Color(0x33000000),
+                color = if (isSelected) AccentAction else Color(0x33000000),
                 shape = CircleShape,
             )
             .clickable { onSelect() },
@@ -220,28 +208,4 @@ private fun SelectableCircle(
     }
 }
 
-@Composable
-private fun BackGlyph() {
-    Canvas(modifier = Modifier.size(24.dp)) {
-        val stroke = size.minDimension * 0.14f
-        val path = Path().apply {
-            moveTo(size.width * 0.6f, size.height * 0.2f)
-            lineTo(size.width * 0.3f, size.height * 0.5f)
-            lineTo(size.width * 0.6f, size.height * 0.8f)
-        }
-        drawPath(path, Color.White, style = Stroke(width = stroke))
-    }
-}
 
-@Composable
-private fun CheckGlyph() {
-    Canvas(modifier = Modifier.size(40.dp)) {
-        val stroke = size.minDimension * 0.14f
-        val path = Path().apply {
-            moveTo(size.width * 0.2f, size.height * 0.55f)
-            lineTo(size.width * 0.42f, size.height * 0.75f)
-            lineTo(size.width * 0.8f, size.height * 0.28f)
-        }
-        drawPath(path, Color.White, style = Stroke(width = stroke))
-    }
-}

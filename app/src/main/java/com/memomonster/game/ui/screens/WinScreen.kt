@@ -8,7 +8,6 @@ import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -19,7 +18,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -35,14 +33,19 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.memomonster.game.R
+import com.memomonster.game.ui.components.HomeGlyph
+import com.memomonster.game.ui.components.IconValuePill
 import com.memomonster.game.ui.components.MonsterFace
 import com.memomonster.game.ui.components.PlayerPill
+import com.memomonster.game.ui.components.RoundIconButton
 import com.memomonster.game.ui.components.Star
+import com.memomonster.game.ui.components.formatTime
+import com.memomonster.game.ui.theme.AccentAction
+import com.memomonster.game.ui.theme.AccentNav
 import com.memomonster.game.ui.theme.MonsterColors
 import com.memomonster.game.ui.theme.MonsterYellow
 import nl.dionsegijn.konfetti.compose.KonfettiView
@@ -92,8 +95,8 @@ fun WinScreen(
 
                 // Kennzahlen: Züge und Zeit.
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    StatPill(iconColor = MonsterColors[1], iconText = "↺", value = moves.toString())
-                    StatPill(iconColor = MonsterColors[7], iconText = "⏱", value = formatTime(elapsedSeconds))
+                    IconValuePill(iconColor = MonsterColors[1], iconText = "↺", value = moves.toString())
+                    IconValuePill(iconColor = MonsterColors[7], iconText = "⏱", value = formatTime(elapsedSeconds))
                 }
 
                 if (isNewRecord) {
@@ -115,18 +118,12 @@ fun WinScreen(
             Spacer(Modifier.height(24.dp))
 
             // Home-Button
-            val homeDesc = stringResource(R.string.cd_home)
-            Box(
-                modifier = Modifier
-                    .size(64.dp)
-                    .clip(CircleShape)
-                    .background(MonsterColors[5])
-                    .clickable { onHome() }
-                    .semantics { contentDescription = homeDesc },
-                contentAlignment = Alignment.Center,
-            ) {
-                HomeGlyph()
-            }
+            RoundIconButton(
+                color = AccentNav,
+                contentDescription = stringResource(R.string.cd_home),
+                onClick = onHome,
+                size = 64.dp,
+            ) { HomeGlyph(modifier = Modifier.size(30.dp)) }
         }
 
         // Konfetti liegt über allem und ignoriert Klicks.
@@ -171,7 +168,7 @@ private fun NewMonstersRow(monsterIds: Set<Int>) {
             text = stringResource(R.string.new_monsters),
             fontSize = 18.sp,
             fontWeight = FontWeight.Black,
-            color = MonsterColors[3],
+            color = AccentAction,
         )
         Spacer(Modifier.height(8.dp))
         Row(
@@ -214,29 +211,6 @@ private fun WinStars(stars: Int) {
 }
 
 @Composable
-private fun StatPill(iconColor: Color, iconText: String, value: String) {
-    Row(
-        modifier = Modifier
-            .clip(RoundedCornerShape(24.dp))
-            .background(Color.White)
-            .padding(horizontal = 16.dp, vertical = 10.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Box(
-            modifier = Modifier
-                .size(28.dp)
-                .clip(CircleShape)
-                .background(iconColor),
-            contentAlignment = Alignment.Center,
-        ) {
-            Text(iconText, fontSize = 16.sp, color = Color.White, fontWeight = FontWeight.Bold)
-        }
-        Spacer(Modifier.width(10.dp))
-        Text(value, fontSize = 24.sp, fontWeight = FontWeight.Black, color = Color(0xFF3E2723))
-    }
-}
-
-@Composable
 private fun NewRecordBadge() {
     Row(
         modifier = Modifier
@@ -254,12 +228,6 @@ private fun NewRecordBadge() {
             color = Color.White,
         )
     }
-}
-
-private fun formatTime(totalSeconds: Int): String {
-    val m = totalSeconds / 60
-    val s = totalSeconds % 60
-    return "%d:%02d".format(m, s)
 }
 
 private fun celebrationParties(): List<Party> {
@@ -329,14 +297,12 @@ private fun ReplayButton(onClick: () -> Unit) {
         label = "spin",
     )
 
-    Box(
-        modifier = Modifier
-            .scale(pulse)
-            .size(130.dp)
-            .clip(CircleShape)
-            .background(MonsterColors[3])
-            .clickable { onClick() },
-        contentAlignment = Alignment.Center,
+    RoundIconButton(
+        color = AccentAction,
+        contentDescription = stringResource(R.string.play_again),
+        onClick = onClick,
+        modifier = Modifier.scale(pulse),
+        size = 130.dp,
     ) {
         ReplayGlyph(modifier = Modifier.size(64.dp).rotate(spin))
     }
@@ -369,25 +335,5 @@ private fun ReplayGlyph(modifier: Modifier) {
             close()
         }
         drawPath(arrow, Color.White)
-    }
-}
-
-@Composable
-private fun HomeGlyph() {
-    Canvas(modifier = Modifier.size(30.dp)) {
-        val w = size.width
-        val h = size.height
-        val roof = Path().apply {
-            moveTo(w * 0.5f, h * 0.1f)
-            lineTo(w * 0.95f, h * 0.5f)
-            lineTo(w * 0.05f, h * 0.5f)
-            close()
-        }
-        drawPath(roof, Color.White)
-        drawRect(
-            color = Color.White,
-            topLeft = androidx.compose.ui.geometry.Offset(w * 0.2f, h * 0.5f),
-            size = androidx.compose.ui.geometry.Size(w * 0.6f, h * 0.4f),
-        )
     }
 }

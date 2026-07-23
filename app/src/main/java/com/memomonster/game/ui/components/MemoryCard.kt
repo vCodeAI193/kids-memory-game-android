@@ -177,7 +177,7 @@ private fun CardFront(card: CardModel, hideMonster: Boolean, customSpec: Monster
         }
         if (hideMonster && !card.isMatched) {
             // Klang-Modus: erst der Treffer enthüllt das Monster.
-            NoteGlyph(modifier = Modifier.fillMaxSize().padding(20.dp))
+            NoteGlyph(modifier = Modifier.fillMaxSize().padding(20.dp), tint = MonsterPurple)
         } else {
             val spec = if (card.monsterId == CUSTOM_MONSTER_ID) {
                 customSpec ?: MonsterSpec.fromId(0)
@@ -194,26 +194,6 @@ private fun CardFront(card: CardModel, hideMonster: Boolean, customSpec: Monster
     }
 }
 
-/** Musiknote für den Klang-Modus. */
-@Composable
-private fun NoteGlyph(modifier: Modifier = Modifier) {
-    Canvas(modifier = modifier) {
-        val w = size.width
-        val h = size.height
-        val stroke = size.minDimension * 0.09f
-        // Notenhals mit Fähnchen
-        drawLine(MonsterPurple, Offset(w * 0.62f, h * 0.12f), Offset(w * 0.62f, h * 0.72f), strokeWidth = stroke)
-        val flag = androidx.compose.ui.graphics.Path().apply {
-            moveTo(w * 0.62f, h * 0.12f)
-            quadraticBezierTo(w * 0.95f, h * 0.22f, w * 0.70f, h * 0.42f)
-            quadraticBezierTo(w * 0.82f, h * 0.26f, w * 0.62f, h * 0.24f)
-            close()
-        }
-        drawPath(flag, MonsterPurple)
-        // Notenkopf
-        drawCircle(MonsterPurple, radius = size.minDimension * 0.16f, center = Offset(w * 0.47f, h * 0.76f))
-    }
-}
 
 @Composable
 private fun CardBack(theme: Int) {

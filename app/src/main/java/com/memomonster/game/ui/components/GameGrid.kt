@@ -17,6 +17,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.memomonster.game.model.Card
 import com.memomonster.game.model.MonsterSpec
+import com.memomonster.game.model.landscapeColumns
 
 /**
  * Responsives Kartenraster. Im Hochformat folgt die Spaltenzahl dem
@@ -49,7 +50,7 @@ fun GameGrid(
     ) {
         val isLandscape = maxWidth > maxHeight
         // Querformat: zwei Reihen, damit das gesamte Feld ohne Scrollen sichtbar ist.
-        val effectiveColumns = if (isLandscape) (cards.size + 1) / 2 else columns
+        val effectiveColumns = if (isLandscape) landscapeColumns(cards.size) else columns
         val maxGridWidth = when {
             isLandscape -> Int.MAX_VALUE.dp
             isExpanded -> 640.dp

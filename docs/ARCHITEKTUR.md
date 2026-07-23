@@ -31,8 +31,9 @@ app/src/main/java/com/memomonster/game/
 │   └── GameRepository.kt  # Einzige DataStore-Instanz: Einstellungen, Bestwerte,
 │                          # Statistiken, Album, Theme, Tutorial, eigenes Monster
 ├── viewmodel/
-│   └── GameViewModel.kt   # Herzstück: Spiellogik aller Modi, Timer, Navigation (Screen),
-│                          # Joker, Persist/Restore, Sound-/Musik-/Haptik-Ansteuerung
+│   ├── GameViewModel.kt   # Herzstück: Spiellogik aller Modi, Timer, Navigation (Screen),
+│   │                      # Joker, Sound-/Musik-/Haptik-Ansteuerung
+│   └── GameStateSaver.kt  # Prozess-Tod-Sicherung (SavedStateHandle-Serialisierung)
 ├── audio/
 │   ├── SoundManager.kt    # SoundPool-Effekte; Monster-„Stimmen" über Abspielrate
 │   └── MusicManager.kt    # MediaPlayer-Loop (Hintergrundmusik)
@@ -41,7 +42,9 @@ app/src/main/java/com/memomonster/game/
 └── ui/
     ├── theme/             # Farben (MonsterColors!), Typografie, Material3-Theme
     ├── components/        # Wiederverwendbare Bausteine (MonsterFace, MemoryCard,
-    │                      # GameGrid, StarRating, PlayerBadge, TutorialOverlay, Grayscale)
+    │                      # GameGrid, StarRating, PlayerBadge, TutorialOverlay, Grayscale,
+    │                      # Glyphs [alle Canvas-Icons], RoundIconButton, IconValuePill,
+    │                      # Format [formatTime])
     └── screens/           # Ein File pro Screen (Start, Game, Win, Settings,
                            # Collection, Trophy, Editor)
 ```
@@ -77,11 +80,11 @@ app/src/main/java/com/memomonster/game/
   Bestwerte je Schwierigkeitsgrad, Statistiken, freigeschaltete Monster,
   Kartenrücken-Theme, Tutorial-Status, eigenes Monster. Alles als Flows
   exponiert; die VM sammelt sie im `init` in Compose-States.
-- **Prozess-Tod** (`SavedStateHandle`): `persist()` schreibt bei jeder
-  Zustandsänderung Primitive (Screen-/Mode-Name, Zähler, Karten als
-  IntArray/BooleanArray); `restoreFromHandle()` stellt eine laufende Partie
-  **pausiert** wieder her (offene, ungematchte Karten kommen zugedreht zurück).
-  Rotation braucht das nicht – die Activity behält die VM (`configChanges`).
+- **Prozess-Tod** (`GameStateSaver` um den `SavedStateHandle`): `save()` schreibt
+  bei jeder Zustandsänderung Primitive (Screen-/Mode-Name, Zähler, Karten als
+  IntArray/BooleanArray); `restore()` stellt eine laufende Partie **pausiert**
+  wieder her (offene, ungematchte Karten kommen zugedreht zurück). Rotation
+  braucht das nicht – die Activity behält die VM (`configChanges`).
 
 ## Zeichnung & Audio
 

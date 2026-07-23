@@ -2,6 +2,7 @@ package com.memomonster.game
 
 import com.memomonster.game.model.Difficulty
 import com.memomonster.game.model.buildShuffledCards
+import com.memomonster.game.model.landscapeColumns
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -50,5 +51,12 @@ class GameLogicTest {
     fun `genug monster fuer den schwersten grad`() {
         // HARD braucht 10 verschiedene Monster – der Motivpool muss reichen.
         assertTrue(totalMonsters >= Difficulty.HARD.pairCount)
+    }
+
+    @Test
+    fun `landscape ordnet alle grade in zwei reihen`() {
+        assertEquals(6, landscapeColumns(Difficulty.EASY.cardCount))
+        assertEquals(8, landscapeColumns(Difficulty.MEDIUM.cardCount))
+        assertEquals(10, landscapeColumns(Difficulty.HARD.cardCount))
     }
 }

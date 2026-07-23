@@ -28,6 +28,11 @@ val MonsterColors = listOf(
     MonsterBrown,
 )
 
+// Semantische Akzente (statt magischer MonsterColors-Indizes im UI-Code)
+val AccentAction = MonsterGreen   // Play, Speichern, Weiter, positive Aktionen
+val AccentNav = MonsterPurple     // Home, Zurück, Titel, Navigation
+val AccentPause = MonsterOrange   // Pause, Werkstatt-Zugang
+
 // UI-Grundfarben
 val CreamBackground = Color(0xFFFFF8E7)
 val CardBackColor = Color(0xFF7C4DFF)

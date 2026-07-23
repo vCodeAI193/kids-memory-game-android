@@ -3,7 +3,6 @@ package com.memomonster.game.ui.screens
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -19,7 +18,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -39,9 +37,14 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.memomonster.game.R
 import com.memomonster.game.model.MonsterSpec
+import com.memomonster.game.ui.components.BackGlyph
 import com.memomonster.game.ui.components.MonsterFace
+import com.memomonster.game.ui.components.PencilGlyph
+import com.memomonster.game.ui.components.RoundIconButton
 import com.memomonster.game.ui.components.grayscale
-import com.memomonster.game.ui.theme.MonsterColors
+import com.memomonster.game.ui.theme.AccentNav
+import com.memomonster.game.ui.theme.AccentPause
+import com.memomonster.game.ui.theme.TextDark
 import com.memomonster.game.ui.theme.MonsterGreen
 
 /**
@@ -70,18 +73,11 @@ fun CollectionScreen(
                 .padding(vertical = 16.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            val backDesc = stringResource(R.string.cd_back)
-            Box(
-                modifier = Modifier
-                    .size(52.dp)
-                    .clip(CircleShape)
-                    .background(MonsterColors[5])
-                    .clickable { onBack() }
-                    .semantics { contentDescription = backDesc },
-                contentAlignment = Alignment.Center,
-            ) {
-                BackArrow()
-            }
+            RoundIconButton(
+                color = AccentNav,
+                contentDescription = stringResource(R.string.cd_back),
+                onClick = onBack,
+            ) { BackGlyph() }
 
             Spacer(Modifier.width(16.dp))
 
@@ -89,23 +85,16 @@ fun CollectionScreen(
                 text = stringResource(R.string.collection_title),
                 fontSize = 28.sp,
                 fontWeight = FontWeight.Black,
-                color = MonsterColors[5],
+                color = AccentNav,
                 modifier = Modifier.weight(1f),
             )
 
             // Monster-Werkstatt (eigenes Monster gestalten).
-            val editorDesc = stringResource(R.string.cd_editor_open)
-            Box(
-                modifier = Modifier
-                    .size(52.dp)
-                    .clip(CircleShape)
-                    .background(MonsterColors[4])
-                    .clickable { onOpenEditor() }
-                    .semantics { contentDescription = editorDesc },
-                contentAlignment = Alignment.Center,
-            ) {
-                PencilGlyph()
-            }
+            RoundIconButton(
+                color = AccentPause,
+                contentDescription = stringResource(R.string.cd_editor_open),
+                onClick = onOpenEditor,
+            ) { PencilGlyph() }
 
             Spacer(Modifier.width(10.dp))
 
@@ -121,7 +110,7 @@ fun CollectionScreen(
                     text = "${unlocked.count { it in 0 until totalMonsters }}/$totalMonsters",
                     fontSize = 22.sp,
                     fontWeight = FontWeight.Black,
-                    color = Color(0xFF3E2723),
+                    color = TextDark,
                 )
             }
         }
@@ -169,30 +158,6 @@ private fun CustomMonsterCell(spec: MonsterSpec) {
     }
 }
 
-@Composable
-private fun PencilGlyph() {
-    Canvas(modifier = Modifier.size(24.dp)) {
-        val w = size.width
-        val h = size.height
-        // Stiftkörper (diagonal)
-        val body = Path().apply {
-            moveTo(w * 0.62f, h * 0.14f)
-            lineTo(w * 0.86f, h * 0.38f)
-            lineTo(w * 0.42f, h * 0.82f)
-            lineTo(w * 0.18f, h * 0.58f)
-            close()
-        }
-        drawPath(body, Color.White)
-        // Spitze
-        val tip = Path().apply {
-            moveTo(w * 0.18f, h * 0.58f)
-            lineTo(w * 0.42f, h * 0.82f)
-            lineTo(w * 0.1f, h * 0.9f)
-            close()
-        }
-        drawPath(tip, Color(0xFFFFE082))
-    }
-}
 
 @Composable
 private fun CollectionCell(monsterId: Int, isUnlocked: Boolean) {
@@ -246,15 +211,3 @@ private fun QuestionMark() {
     }
 }
 
-@Composable
-private fun BackArrow() {
-    Canvas(modifier = Modifier.size(24.dp)) {
-        val stroke = size.minDimension * 0.14f
-        val path = Path().apply {
-            moveTo(size.width * 0.6f, size.height * 0.2f)
-            lineTo(size.width * 0.3f, size.height * 0.5f)
-            lineTo(size.width * 0.6f, size.height * 0.8f)
-        }
-        drawPath(path, Color.White, style = Stroke(width = stroke))
-    }
-}
