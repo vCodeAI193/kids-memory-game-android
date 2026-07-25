@@ -36,8 +36,8 @@ Bild-Assets erforderlich.
   dann das gezeigte Monster antippen – ideal für die Jüngsten) und
   **Endlos-Modus** (gefundene Paare werden sofort ersetzt, Bestwert wird
   gespeichert).
-- **3 Kartendecks**: Monster, **Zahlen** (Ziffer ↔ gleich viele Punkte) und
-  **Formen** (gefüllte Form ↔ Umriss) – Lernen ganz nebenbei.
+- **3 Kartendecks** (im Klassikmodus): Monster, **Zahlen** (Ziffer ↔ gleich
+  viele Punkte) und **Formen** (gefüllte Form ↔ Umriss) – Lernen ganz nebenbei.
 - **Koop-Modus**: zu zweit auf ein gemeinsames Konto spielen, ohne Verlierer.
 - **Joker**: Treffer-Serie 3 verdient eine Lupe (alle Karten kurz ansehen),
   Serie 5 einen Blitz (ein Paar aufdecken), Serie 7 einen Wirbel (verdeckte

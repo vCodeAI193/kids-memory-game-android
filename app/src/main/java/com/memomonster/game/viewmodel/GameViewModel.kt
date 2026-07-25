@@ -271,12 +271,17 @@ class GameViewModel(
         showSleepHint = false
 
         val withPreview = mode != GameMode.SOUND
+        // Zahlen- und Formen-Deck gibt es nur im Klassikmodus: Im Endlos-Modus
+        // würden nachrückende Paare die Symbolzuordnung aller Karten
+        // verschieben, und im Klang- bzw. Suchspiel geht es um die Monster.
+        val effectiveDeck = if (mode == GameMode.CLASSIC) deck else DeckType.MONSTERS
         val cards = buildShuffledCards(
             difficulty = difficulty,
             totalMonsters = totalMonsters,
             // Während der Vorschau liegen alle Karten offen.
             faceUp = withPreview,
-            customEnabled = customSpec != null,
+            // Das eigene Monster passt nur ins Monster-Deck.
+            customEnabled = customSpec != null && effectiveDeck == DeckType.MONSTERS,
             // Das Lieblingsmonster ist immer mit von der Partie.
             favoriteMonsterId = favoriteMonster,
         )
@@ -289,7 +294,7 @@ class GameViewModel(
                 playerCount = playerCount.coerceIn(1, 2),
                 mode = mode,
                 playerAvatars = playerAvatars,
-                deck = deck,
+                deck = effectiveDeck,
                 coop = coop && playerCount == 2,
             )
         )

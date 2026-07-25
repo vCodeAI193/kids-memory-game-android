@@ -159,13 +159,15 @@ fun StartScreen(
                 GameModeOption(GameMode.ENDLESS, mode == GameMode.ENDLESS) {
                     mode = GameMode.ENDLESS
                     players = 1
+                    deck = DeckType.MONSTERS
                 }
             }
 
             Spacer(Modifier.height(14.dp))
 
-            // Kartenmotive: Monster, Zahlen oder Formen (nur wo es Sinn ergibt).
-            if (mode == GameMode.CLASSIC || mode == GameMode.ENDLESS) {
+            // Kartenmotive: Monster, Zahlen oder Formen – nur im Klassikmodus,
+            // damit die Symbolzuordnung während einer Partie stabil bleibt.
+            if (mode == GameMode.CLASSIC) {
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     DeckType.entries.forEach { option ->
                         DeckOption(option, deck == option) { deck = option }

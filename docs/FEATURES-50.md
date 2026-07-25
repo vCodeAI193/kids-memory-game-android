@@ -43,8 +43,8 @@ Datensammlung · Spielstand übersteht Rotation und Prozess-Tod.
 | 12 | ✅ | Profi-Raster 6×5 | Vierter Schwierigkeitsgrad `EXPERT` mit 30 Karten; im Querformat drei Reihen à 10. |
 | 13 | ✅ | Endlos-Modus | Gefundene Paare werden sofort durch ein neues Monsterpaar ersetzt; die Partie endet nie von selbst, Bestwert wird gespeichert. |
 | 14 | ✅ | Koop-Modus | Zu zweit auf ein gemeinsames Konto spielen: ein Punktestand, abwechselnd, gemeinsamer Sieg. |
-| 15 | ✅ | Zahlen-Deck | Paar = Ziffer ↔ gleich viele Punkte (Zählen lernen). |
-| 16 | ✅ | Formen-Deck | Paar = gleiche Form, einmal gefüllt, einmal als Umriss (Abstraktion). |
+| 15 | ✅ | Zahlen-Deck | Paar = Ziffer ↔ gleich viele Punkte (Zählen lernen); im Klassikmodus wählbar. |
+| 16 | ✅ | Formen-Deck | Paar = gleiche Form, einmal gefüllt, einmal als Umriss (Abstraktion); im Klassikmodus wählbar. |
 | 17 | ✅ | Tagesaufgabe | Jeder Kalendertag hat eine deterministische Aufgabe („finde X× dieses Monster"); Abschluss bringt einen Sticker. |
 
 ## D · Strategie & Anspruch
