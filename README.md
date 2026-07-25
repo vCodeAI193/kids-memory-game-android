@@ -2,7 +2,7 @@
 
 ![Build](https://github.com/vCodeAI193/kids-memory-game-android/actions/workflows/build.yml/badge.svg)
 
-📚 **Projekt-Dokumente:** [Vision](docs/VISION.md) · [Ideen-Backlog](docs/IDEEN.md) · [Architektur](docs/ARCHITEKTUR.md)
+📚 **Projekt-Dokumente:** [Vision](docs/VISION.md) · [Ideen-Backlog](docs/IDEEN.md) · [Architektur](docs/ARCHITEKTUR.md) · [50-Feature-Ausbaustufe](docs/FEATURES-50.md)
 
 Ein buntes Memory-Kartenspiel für Kinder (3–8 Jahre), gebaut mit **Kotlin** und
 **Jetpack Compose** für Android-Smartphones und -Tablets.
@@ -27,14 +27,22 @@ Bild-Assets erforderlich.
 | Leicht | 4×3    | 12     |
 | Mittel | 4×4    | 16     |
 | Schwer | 5×4    | 20     |
+| Profi  | 6×5    | 30     |
 
 ## Features
 
-- **3 Spielmodi**: Klassisches Memory, **Klang-Memory** (Paare nur nach Gehör
-  finden – jede Karte spielt ihre Monster-Stimme) und **Suchspiel** (einprägen,
-  dann das gezeigte Monster antippen – ideal für die Jüngsten).
+- **4 Spielmodi**: Klassisches Memory, **Klang-Memory** (Paare nur nach Gehör
+  finden – jede Karte spielt ihre Monster-Stimme), **Suchspiel** (einprägen,
+  dann das gezeigte Monster antippen – ideal für die Jüngsten) und
+  **Endlos-Modus** (gefundene Paare werden sofort ersetzt, Bestwert wird
+  gespeichert).
+- **3 Kartendecks**: Monster, **Zahlen** (Ziffer ↔ gleich viele Punkte) und
+  **Formen** (gefüllte Form ↔ Umriss) – Lernen ganz nebenbei.
+- **Koop-Modus**: zu zweit auf ein gemeinsames Konto spielen, ohne Verlierer.
 - **Joker**: Treffer-Serie 3 verdient eine Lupe (alle Karten kurz ansehen),
-  Serie 5 einen Blitz (ein Paar aufdecken) – nur im 1-Spieler-Klassikmodus.
+  Serie 5 einen Blitz (ein Paar aufdecken), Serie 7 einen Wirbel (verdeckte
+  Karten neu mischen) – im Solo-Spiel von Klassik und Endlos. Einmal pro Partie
+  mischt außerdem kräftiges **Schütteln** das Feld.
 - **Monster-Werkstatt**: eigenes Monster aus Farbe, Form, Hörnern und Augen
   gestalten; es bekommt eine Ehrenzelle im Album und mischt im Spiel mit.
 - **1–2 Spieler (Pass-and-Play)**: Treffer = nochmal dran, Fehlversuch = Wechsel;
@@ -50,10 +58,17 @@ Bild-Assets erforderlich.
   „Neuer Rekord"-Hinweis, erreichte Sterne direkt auf dem StartScreen.
 - **Treffer-Serien**: steigende Tonhöhe und Mini-Konfetti ab zwei Treffern in Folge.
 - **Sanfte Fehlversuch-Rückmeldung**: Karten wackeln kurz, dazu ein leiser Ton.
-- **Erfolge & Statistiken**: acht Abzeichen (z. B. erster Sieg, perfektes Spiel,
-  alle Monster) plus Statistiken (Partien, Siege, Bestzeit) auf dem Trophäen-Screen.
-- **Karten-Themes**: vier Kartenrücken-Designs (Standard, Sterne, Regenbogen,
-  Nachthimmel), freigeschaltet über Gesamtsiege (0/3/10/20), Auswahl in den Einstellungen.
+- **Erfolge & Statistiken**: sechzehn Abzeichen (erster Sieg, perfektes Spiel,
+  Profi-Raster, Endlos-Serie, Spieltage, Sticker …) plus Statistiken (Partien,
+  Siege, Bestzeit, Sternenkonto, Spieltage-Serie, Endlos-Bestwert).
+- **Tagesaufgabe & Sticker**: jeder Kalendertag stellt eine kleine Aufgabe
+  („finde dieses Monster X-mal"); der Abschluss bringt einen von zwölf Stickern.
+- **Monster wachsen**: oft gefundene Monster tragen ab 5/15/30 Funden Brille,
+  Hut oder Krone; ein **Lieblingsmonster** lässt sich mit Herz markieren und ist
+  dann in jeder Partie dabei.
+- **Karten-Themes**: acht Kartenrücken-Designs (Standard, Sterne, Regenbogen,
+  Nachthimmel, Wellen, Punkte, Zickzack, Blüten), freigeschaltet über
+  Gesamtsiege (0/3/10/20/30/45/60/80), Auswahl in den Einstellungen.
 - **Tutorial**: textfreie Anleitung beim allerersten Spiel – eine animierte Hand
   deckt ein Beispielpaar auf.
 - **Monster-Stimmen**: jedes Monster hat beim Aufdecken seine eigene Tonhöhe
@@ -61,17 +76,32 @@ Bild-Assets erforderlich.
 - **Einstellungen**: Umschalter für Ton, Hintergrundmusik und Vibration (persistent).
 - **Austeil-Animation** der Karten und **Rotation/Landscape** ohne Spielstandsverlust;
   im Querformat ordnet sich das Feld in zwei Reihen an (kein Scrollen).
-- **Barrierefreiheit**: TalkBack liest den Kartenzustand (verdeckt/aufgedeckt/gefunden)
-  sowie Timer, Züge und Spielerstände vor.
+- **Lebendige Monster**: Sie blinzeln, quietschen beim Antippen, singen als
+  wiedervereintes Paar ein kurzes Duett und ziehen nach dem Sieg als Parade
+  über den Bildschirm. Vor der Auflösung eines Zuges gibt es einen kurzen
+  Spannungsmoment.
+- **Sanfte Hilfe**: Nach drei Fehlversuchen in Folge zwinkert im leichten
+  Solo-Klassikmodus die Partnerkarte kurz – ohne sich umzudrehen.
+- **Familie**: Tisch-Modus (Anzeige des zweiten Spielers steht auf dem Kopf),
+  wählbare Spielfiguren und eine optionale Schlafenszeit-Erinnerung.
+- **Barrierefreiheit**: TalkBack liest Kartenzustand, Timer, Züge, Spielerstände
+  und Auswahlzustände vor; dazu **weniger Bewegung**, **hoher Kontrast** und
+  Touch-Ziele ab 48 dp.
+- **Eltern-Schloss**: Die Einstellungen lassen sich optional hinter einer
+  kleinen Rechenaufgabe verbergen.
 - **Prozess-Tod-sicher**: Eine laufende Partie wird nach App-Kill pausiert
   wiederhergestellt (SavedStateHandle).
 - **Zurück-Taste kindersicher**: System-Back pausiert erst das Spiel bzw. führt
   zum Startbildschirm, statt die App zu beenden.
 - **Eltern-Reset**: Fortschritt (Bestwerte, Statistiken, Album, Themes) lässt sich
   in den Einstellungen mit Bestätigungsdialog zurücksetzen.
-- **Zweisprachig**: Deutsch (Standard) und Englisch.
-- **CI + Unit-Tests**: GitHub Actions baut jeden Push und führt die Tests für
-  Sterne-Schwellen, Erfolgs-Bedingungen und Kartenaufbau aus.
+- **Zweisprachig**: Deutsch (Standard) und Englisch – im Spiel umschaltbar,
+  ohne die Systemsprache zu ändern.
+- **CI + Unit-Tests**: GitHub Actions baut jeden Push (inklusive R8-Release)
+  und führt die Tests für Sterne-Schwellen, Erfolge, Kartenaufbau, Spielmodi,
+  Joker, Tagesaufgabe und den Save-/Restore-Rundlauf aus.
+- **Release-fertig**: R8 mit Resource-Shrinking, optionale Signierung über
+  Umgebungsvariablen und ein monochromes Icon für Android-13-Themed-Icons.
 
 ## Screens
 
@@ -81,9 +111,11 @@ Bild-Assets erforderlich.
    Spieler-Pillen (2P), Pause und Home
 3. **WinScreen** – Konfetti, jubelnde Monster, Sterne + Kennzahlen (1P) bzw.
    Endstand mit Sieger (2P), „Neue Monster!"-Reihe, „Nochmal spielen"-Button
-4. **SettingsScreen** – Ton / Musik / Vibration umschalten + Kartenrücken wählen
-5. **CollectionScreen** – Sammelalbum mit Fortschritt (z. B. 9/16)
-6. **TrophyScreen** – Statistiken und acht Erfolgs-Abzeichen
+4. **SettingsScreen** – Ton / Musik / Vibration, Tisch-Modus, Schlafenszeit,
+   weniger Bewegung, hoher Kontrast, Eltern-Schloss, Sprache und Kartenrücken
+5. **CollectionScreen** – Sammelalbum mit Fortschritt, Fundzähler und Herz
+6. **TrophyScreen** – Statistiken, Sticker-Album und sechzehn Erfolgs-Abzeichen
+7. **EditorScreen** – Monster-Werkstatt für das eigene Monster
 
 ## Technik
 
@@ -98,7 +130,9 @@ Bild-Assets erforderlich.
 - **Konfetti:** `nl.dionsegijn:konfetti-compose:2.0.4`
 - **Sound:** `SoundPool` (Flip/Treffer/Gewinn) + `MediaPlayer`-Loop für Musik in `res/raw/`
 - **Haptik:** `Vibrator`/`VibratorManager` (Vibration bei Treffer)
-- **Persistenz:** Jetpack DataStore (Preferences) für Einstellungen und Bestwerte
+- **Persistenz:** Jetpack DataStore (Preferences) für Einstellungen, Bestwerte,
+  Album, Fundzähler, Sticker und Tagesaufgabe
+- **Sensorik:** `SensorManager` (Beschleunigung) für „Schütteln mischt"
 
 ## Projektstruktur
 
@@ -194,11 +228,34 @@ Anschließend die App **Memo Monster** auf dem Gerät starten.
     aktiv (alle Karten kurz sichtbar); 5 in Folge → Blitz deckt ein Paar auf.
 18. **Werkstatt**: Im Album den Stift antippen → Monster gestalten, speichern →
     eigenes Monster erscheint im Album (grüner Rahmen) und im nächsten Spiel.
+19. **Profi-Raster**: Vierte Schwierigkeitskachel wählen → 30 Karten; im
+    Querformat ordnen sie sich in drei Reihen à 10 an.
+20. **Endlos-Modus**: ∞-Kachel wählen → gefundene Paare werden nach kurzer
+    Feier durch neue Monster ersetzt; Home beendet und speichert den Bestwert.
+21. **Zahlen-/Formen-Deck**: Deck-Kachel umschalten → Paare bestehen aus Ziffer
+    und Punktemenge bzw. gefüllter Form und Umriss.
+22. **Koop**: Zwei Spieler wählen, Herz-Kachel aktivieren → der WinScreen zeigt
+    ein gemeinsames Ergebnis ohne Sieger-Krone.
+23. **Tagesaufgabe**: Auf dem Start das Monster in der Aufgaben-Pille suchen →
+    Fortschrittspunkte füllen sich; nach Abschluss erscheint ein Häkchen und im
+    Erfolge-Bildschirm ein neuer Sticker.
+24. **Lieblingsmonster & Accessoires**: Im Album ein Herz setzen → das Monster
+    ist in jeder Partie dabei; nach 5 Funden trägt es eine Brille.
+25. **Schütteln**: Im Spiel das Gerät kräftig schütteln → verdeckte Karten
+    werden einmalig neu gemischt.
+26. **Weniger Bewegung / Hoher Kontrast**: In den Einstellungen aktivieren →
+    Hüpfen, Pulsieren, Parade und Konfetti bleiben aus, Karten und Kacheln
+    bekommen deutliche Ränder.
+27. **Eltern-Schloss**: Aktivieren, Einstellungen verlassen und erneut öffnen →
+    erst die Rechenaufgabe lösen.
+28. **Sprache**: In den Einstellungen auf Englisch umschalten → alle Texte
+    wechseln sofort, ohne die Systemsprache zu ändern.
 
 ## Tests & CI
 
 ```bash
-./gradlew test           # JVM-Unit-Tests (Sterne, Erfolge, Kartenaufbau)
+./gradlew test           # JVM-Unit-Tests (Sterne, Erfolge, Decks, Modi,
+                         # Joker, Tagesaufgabe, Save-/Restore-Rundlauf)
 ./gradlew build          # kompletter Build inkl. Tests
 ```
 

@@ -1,7 +1,7 @@
 # Architektur: Memo Monster
 
 > **Lebendes Dokument** – bei Architektur-Änderungen mitpflegen (siehe
-> `CLAUDE.md`). Stand: nach Runde 6. Zielgruppe: Entwickler:innen, die das
+> `CLAUDE.md`). Stand: nach der 50-Feature-Ausbaustufe. Zielgruppe: Entwickler:innen, die das
 > Projekt zum ersten Mal sehen.
 
 ## Überblick in einem Absatz
@@ -23,9 +23,15 @@ app/src/main/java/com/memomonster/game/
 │                          # BackHandler, Lifecycle-Weiterleitung an die VM
 ├── model/                 # Pure Kotlin, keine Android-Abhängigkeiten → JVM-testbar
 │   ├── Card.kt            # Eine Karte (id, monsterId, isFaceUp, isMatched)
-│   ├── GameState.kt       # Unveränderlicher Partie-Zustand + Difficulty, GameMode,
-│   │                      # buildShuffledCards, pickNextSearchTarget, jokerChargesAfterMatch
-│   ├── MonsterSpec.kt     # Aussehen eines Monsters (Farbe/Form/Hörner/Augen) + fromId
+│   ├── GameState.kt       # Unveränderlicher Partie-Zustand + Difficulty (inkl. EXPERT),
+│   │                      # GameMode (inkl. ENDLESS), DeckType, buildShuffledCards,
+│   │                      # pickNextSearchTarget, jokerChargesAfterMatch,
+│   │                      # wirbelChargeAfterMatch, previewMillisFor, shuffleHiddenCards,
+│   │                      # replaceMatchedPair, pickFreshMonster, symbolIndices
+│   ├── MonsterSpec.kt     # Aussehen eines Monsters + fromId + accessoryForFinds
+│   ├── DailyTask.kt       # Tagesaufgabe, Sticker und Spieltage-Serie (rein rechnerisch)
+│   ├── StateBundle.kt     # Schlüssel-Wert-Abstraktion (App: SavedStateHandle, Test: Map)
+│   ├── GameStateCodec.kt  # Save/Restore einer Partie – vollständig ohne Android
 │   ├── GameSettings.kt / GameStats.kt / Highscore.kt / Achievement.kt
 ├── data/
 │   └── GameRepository.kt  # Einzige DataStore-Instanz: Einstellungen, Bestwerte,
@@ -33,15 +39,17 @@ app/src/main/java/com/memomonster/game/
 ├── viewmodel/
 │   ├── GameViewModel.kt   # Herzstück: Spiellogik aller Modi, Timer, Navigation (Screen),
 │   │                      # Joker, Sound-/Musik-/Haptik-Ansteuerung
-│   └── GameStateSaver.kt  # Prozess-Tod-Sicherung (SavedStateHandle-Serialisierung)
+│   └── GameStateSaver.kt  # dünne Brücke: GameStateCodec ↔ SavedStateHandle
 ├── audio/
 │   ├── SoundManager.kt    # SoundPool-Effekte; Monster-„Stimmen" über Abspielrate
 │   └── MusicManager.kt    # MediaPlayer-Loop (Hintergrundmusik)
 ├── feedback/
 │   └── HapticManager.kt   # Vibration (API-Level-sicher)
 └── ui/
-    ├── theme/             # Farben (MonsterColors!), Typografie, Material3-Theme
+    ├── theme/             # Farben (MonsterColors!), Typografie, Material3-Theme,
+    │                      # Accessibility.kt (LocalReducedMotion, LocalHighContrast)
     ├── components/        # Wiederverwendbare Bausteine (MonsterFace, MemoryCard,
+    │                      # DeckFaces [Zahlen-/Formen-Motive],
     │                      # GameGrid, StarRating, PlayerBadge, TutorialOverlay, Grayscale,
     │                      # Glyphs [alle Canvas-Icons], RoundIconButton, IconValuePill,
     │                      # Format [formatTime])
@@ -128,3 +136,31 @@ app/src/main/java/com/memomonster/game/
   macht Prozess-Tod-Restore trivial.
 - **Keine Assets**: Prozedurale Grafik/Audio halten die APK winzig und machen
   Varianten (Editor!) zu reiner Parametrik.
+
+
+## Erweiterungen der 50-Feature-Ausbaustufe
+
+- **Decks statt neuer Paarlogik.** Ein Paar ist immer über `monsterId` definiert.
+  Zahlen- und Formen-Deck ändern nur die Darstellung: Jede Karte trägt eine
+  `faceVariant` (0/1), und `symbolIndices` bildet die Motive eines Decks auf
+  fortlaufende Symbolindizes ab. So bleibt die Spiellogik unberührt.
+- **Endlos-Modus.** `checkWin` steigt für `GameMode.ENDLESS` sofort aus; ein
+  gefundenes Paar wird nach kurzer Feier über `replaceMatchedPair` durch ein
+  frisches Motiv (`pickFreshMonster`) ersetzt. Gewertet wird beim Verlassen.
+- **Zustands-Kodierung.** `GameStateCodec` kennt nur `StateBundle` (put/get für
+  Primitive). In der App schreibt `GameStateSaver` damit in den
+  `SavedStateHandle`, im Test füllt `MapStateBundle` eine Map – dadurch ist der
+  komplette Save-/Restore-Rundlauf als JVM-Test abgesichert.
+- **Barrierefreiheit über CompositionLocals.** `LocalReducedMotion` und
+  `LocalHighContrast` werden in `MainActivity` bereitgestellt; Composables
+  fragen sie direkt ab, statt Flags durch jede Signatur zu reichen.
+- **Spielsprache.** `MainActivity` reicht bei Bedarf einen lokalisierten
+  `Context` über `LocalContext` hinein; `stringResource` findet damit die
+  gewählte Sprache, ohne dass sich die Systemsprache ändert.
+- **Zeitabhängige Logik ist parameterlos testbar.** Tagesaufgabe und
+  Spieltage-Serie bekommen den Kalendertag (`epochDay`) von außen übergeben;
+  nur die ViewModel-Schicht kennt `LocalDate.now()`.
+- **Release-Build.** R8 mit Resource-Shrinking ist aktiv; eine Signierung wird
+  nur angelegt, wenn `KEYSTORE_FILE`, `KEYSTORE_PASSWORD`, `KEY_ALIAS` und
+  `KEY_PASSWORD` gesetzt sind – sonst bleibt der Build unsigniert und ohne
+  Zusatz-Setup baubar.

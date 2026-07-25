@@ -36,6 +36,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.memomonster.game.R
@@ -60,6 +61,7 @@ import com.memomonster.game.ui.components.StarRow
 import com.memomonster.game.ui.components.TrophyGlyph
 import com.memomonster.game.ui.theme.AccentAction
 import com.memomonster.game.ui.theme.AccentNav
+import com.memomonster.game.ui.theme.LocalHighContrast
 import com.memomonster.game.ui.theme.LocalReducedMotion
 import com.memomonster.game.ui.theme.MonsterGreen
 import com.memomonster.game.ui.theme.MonsterOrange
@@ -260,6 +262,25 @@ fun StartScreen(
     }
 }
 
+/**
+ * Randfarbe einer Auswahlkachel: ausgewählt in Akzentfarbe, bei hohem
+ * Kontrast dunkel und deutlich, sonst dezent.
+ */
+@Composable
+private fun tileBorderColor(isSelected: Boolean, accent: Color): Color = when {
+    isSelected -> accent
+    LocalHighContrast.current -> TextDark
+    else -> Color(0x33000000)
+}
+
+/** Randstärke einer Auswahlkachel – bei hohem Kontrast auch ungewählt kräftig. */
+@Composable
+private fun tileBorderWidth(isSelected: Boolean): Dp = when {
+    isSelected -> 4.dp
+    LocalHighContrast.current -> 3.dp
+    else -> 2.dp
+}
+
 /** Auswahlkachel für den Spielmodus – Auge (Klassik), Note (Klang), Lupe (Suchen). */
 @Composable
 private fun GameModeOption(
@@ -281,8 +302,8 @@ private fun GameModeOption(
             .clip(RoundedCornerShape(18.dp))
             .background(if (isSelected) accent.copy(alpha = 0.15f) else Color(0x11000000))
             .border(
-                width = if (isSelected) 4.dp else 2.dp,
-                color = if (isSelected) accent else Color(0x33000000),
+                width = tileBorderWidth(isSelected),
+                color = tileBorderColor(isSelected, accent),
                 shape = RoundedCornerShape(18.dp),
             )
             .clickable(role = Role.RadioButton) { onSelect() }
@@ -319,8 +340,8 @@ private fun DeckOption(deck: DeckType, isSelected: Boolean, onSelect: () -> Unit
             .clip(RoundedCornerShape(16.dp))
             .background(if (isSelected) accent.copy(alpha = 0.15f) else Color(0x11000000))
             .border(
-                width = if (isSelected) 4.dp else 2.dp,
-                color = if (isSelected) accent else Color(0x33000000),
+                width = tileBorderWidth(isSelected),
+                color = tileBorderColor(isSelected, accent),
                 shape = RoundedCornerShape(16.dp),
             )
             .clickable(role = Role.RadioButton) { onSelect() }
@@ -478,8 +499,8 @@ private fun PlayerModeOption(
             .clip(RoundedCornerShape(20.dp))
             .background(if (isSelected) accent.copy(alpha = 0.15f) else Color(0x11000000))
             .border(
-                width = if (isSelected) 4.dp else 2.dp,
-                color = if (isSelected) accent else Color(0x33000000),
+                width = tileBorderWidth(isSelected),
+                color = tileBorderColor(isSelected, accent),
                 shape = RoundedCornerShape(20.dp),
             )
             .clickable(role = Role.RadioButton) { onSelect() }
@@ -568,7 +589,7 @@ private fun DifficultyOption(
     bestStars: Int,
     onSelect: (Difficulty) -> Unit,
 ) {
-    val borderColor = if (isSelected) color else Color(0x33000000)
+    val borderColor = tileBorderColor(isSelected, color)
     val desc = stringResource(
         when (difficulty) {
             Difficulty.EASY -> R.string.cd_difficulty_easy
@@ -581,7 +602,7 @@ private fun DifficultyOption(
         modifier = Modifier
             .clip(RoundedCornerShape(20.dp))
             .background(if (isSelected) color.copy(alpha = 0.15f) else Color(0x11000000))
-            .border(width = if (isSelected) 4.dp else 2.dp, color = borderColor, shape = RoundedCornerShape(20.dp))
+            .border(width = tileBorderWidth(isSelected), color = borderColor, shape = RoundedCornerShape(20.dp))
             .clickable(role = Role.RadioButton) { onSelect(difficulty) }
             .padding(horizontal = 10.dp, vertical = 12.dp)
             .semantics {
