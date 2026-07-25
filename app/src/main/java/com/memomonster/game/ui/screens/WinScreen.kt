@@ -90,6 +90,8 @@ fun WinScreen(
     playerAvatars: List<Int> = DEFAULT_PLAYER_AVATARS,
     showSleepHint: Boolean = false,
     onDismissSleepHint: () -> Unit = {},
+    // Koop: zu zweit gemeinsam gespielt – es gibt keinen Verlierer.
+    coop: Boolean = false,
 ) {
     Box(modifier = modifier.fillMaxSize()) {
         Column(
@@ -103,7 +105,10 @@ fun WinScreen(
 
             Spacer(Modifier.height(24.dp))
 
-            if (playerCount == 2) {
+            if (playerCount == 2 && coop) {
+                // Koop: ein gemeinsames Ergebnis, beide Spielfiguren gewinnen.
+                CoopResult(playerScores = playerScores, playerAvatars = playerAvatars)
+            } else if (playerCount == 2) {
                 // Endstand: Sieger-Pille hervorgehoben, bei Gleichstand beide.
                 TwoPlayerResult(playerScores = playerScores, playerAvatars = playerAvatars)
             } else {
@@ -281,6 +286,44 @@ private fun ZGlyph(modifier: Modifier) {
             color = Color(0xFFFFF59D),
             style = androidx.compose.ui.graphics.drawscope.Stroke(width = stroke),
         )
+    }
+}
+
+/**
+ * Koop-Endstand: Beide Spielfiguren stehen nebeneinander unter einem Stern,
+ * dazwischen die gemeinsam gefundenen Paare. Es gibt bewusst keinen Verlierer.
+ */
+@Composable
+private fun CoopResult(playerScores: List<Int>, playerAvatars: List<Int>) {
+    val together = playerScores.take(2).sum()
+    val desc = stringResource(R.string.cd_coop_result, together)
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        modifier = Modifier.semantics { contentDescription = desc },
+    ) {
+        Star(filled = true, color = MonsterYellow, modifier = Modifier.size(44.dp))
+        Spacer(Modifier.height(8.dp))
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            MonsterFace(
+                monsterId = playerAvatars.getOrElse(0) { 0 },
+                modifier = Modifier.size(64.dp),
+                blinking = true,
+            )
+            Text(
+                text = together.toString(),
+                fontSize = 40.sp,
+                fontWeight = FontWeight.Black,
+                color = AccentNav,
+            )
+            MonsterFace(
+                monsterId = playerAvatars.getOrElse(1) { 5 },
+                modifier = Modifier.size(64.dp),
+                blinking = true,
+            )
+        }
     }
 }
 

@@ -97,6 +97,10 @@ private fun MemoMonsterApp(
                 onPokeMonster = viewModel::pokeMonster,
                 playerAvatars = viewModel.playerAvatars,
                 onCycleAvatar = viewModel::cyclePlayerAvatar,
+                totalStars = viewModel.stats.totalStars,
+                dailyTask = viewModel.dailyTask,
+                dailyProgress = viewModel.dailyProgress,
+                dailyDone = viewModel.dailyTaskDone,
             )
 
             Screen.GAME -> GameScreen(
@@ -113,6 +117,8 @@ private fun MemoMonsterApp(
                 onUseLupe = viewModel::useLupe,
                 onUseBlitz = viewModel::useBlitz,
                 tableMode = viewModel.settings.tableModeEnabled,
+                onUseWirbel = viewModel::useWirbel,
+                onShake = viewModel::onShakeDetected,
             )
 
             Screen.WIN -> WinScreen(
@@ -131,6 +137,7 @@ private fun MemoMonsterApp(
                 playerAvatars = state.playerAvatars,
                 showSleepHint = viewModel.showSleepHint,
                 onDismissSleepHint = viewModel::dismissSleepHint,
+                coop = state.coop,
             )
 
             Screen.SETTINGS -> SettingsScreen(

@@ -9,7 +9,8 @@ package com.memomonster.game.model
 enum class Difficulty(val columns: Int, val rows: Int) {
     EASY(4, 3),   // 12 Karten
     MEDIUM(4, 4), // 16 Karten
-    HARD(5, 4);   // 20 Karten
+    HARD(5, 4),   // 20 Karten
+    EXPERT(6, 5); // 30 Karten – „Profi" für ältere Kinder und Tablets
 
     val cardCount: Int get() = columns * rows
     val pairCount: Int get() = cardCount / 2
@@ -32,8 +33,19 @@ enum class Difficulty(val columns: Int, val rows: Int) {
     }
 }
 
-/** Spielmodi: klassisches Memory, Klang-Memory (nach Gehör), Suchspiel. */
-enum class GameMode { CLASSIC, SOUND, SEARCH }
+/**
+ * Spielmodi: klassisches Memory, Klang-Memory (nach Gehör), Suchspiel und
+ * Endlos-Modus (gefundene Paare werden sofort ersetzt, die Partie endet nie
+ * von selbst).
+ */
+enum class GameMode { CLASSIC, SOUND, SEARCH, ENDLESS }
+
+/**
+ * Kartenmotive: bunte Monster (Standard), Zahlen (Ziffer ↔ Punktemenge) oder
+ * Formen (gefüllt ↔ Umriss). Zahlen und Formen sind Lern-Decks; das Paar
+ * bleibt immer über die `monsterId` definiert, nur die Darstellung ändert sich.
+ */
+enum class DeckType { MONSTERS, NUMBERS, SHAPES }
 
 /** Sonder-ID für das selbst gestaltete Monster aus der Monster-Werkstatt. */
 const val CUSTOM_MONSTER_ID = 100
@@ -52,24 +64,99 @@ fun buildShuffledCards(
     totalMonsters: Int,
     faceUp: Boolean = false,
     customEnabled: Boolean = false,
+    favoriteMonsterId: Int? = null,
 ): List<Card> {
     val monsters = (0 until totalMonsters).shuffled().take(difficulty.pairCount).toMutableList()
-    if (customEnabled && monsters.isNotEmpty()) {
-        monsters[monsters.indices.random()] = CUSTOM_MONSTER_ID
+    // Die Liste ist bereits gemischt, deshalb genügen feste Plätze: So können
+    // sich eigenes Monster und Lieblingsmonster nicht gegenseitig verdrängen.
+    var slot = 0
+    if (customEnabled && monsters.size > slot) {
+        monsters[slot] = CUSTOM_MONSTER_ID
+        slot++
+    }
+    if (favoriteMonsterId != null && monsters.size > slot && favoriteMonsterId !in monsters) {
+        monsters[slot] = favoriteMonsterId
     }
     return monsters
-        .flatMap { monsterId -> listOf(monsterId, monsterId) }
+        .flatMap { monsterId -> listOf(monsterId to 0, monsterId to 1) }
         .shuffled()
-        .mapIndexed { index, monsterId ->
-            Card(id = index, monsterId = monsterId, isFaceUp = faceUp)
+        .mapIndexed { index, (monsterId, variant) ->
+            Card(id = index, monsterId = monsterId, isFaceUp = faceUp, faceVariant = variant)
         }
 }
 
 /**
- * Spaltenzahl im Querformat: Die Karten verteilen sich auf genau zwei Reihen,
- * damit das ganze Feld ohne Scrollen sichtbar ist (12/16/20 → 6/8/10).
+ * Spaltenzahl im Querformat: Bis 20 Karten passen zwei Reihen (12/16/20 →
+ * 6/8/10); das Profi-Raster mit 30 Karten wird auf drei Reihen à 10 verteilt,
+ * damit nichts scrollen muss.
  */
-fun landscapeColumns(cardCount: Int): Int = ((cardCount + 1) / 2).coerceAtLeast(1)
+fun landscapeColumns(cardCount: Int): Int =
+    if (cardCount > 20) {
+        ((cardCount + 2) / 3).coerceAtLeast(1)
+    } else {
+        ((cardCount + 1) / 2).coerceAtLeast(1)
+    }
+
+/**
+ * Endlos-Modus: Wählt ein Monster, das gerade nicht auf dem Feld liegt.
+ * Bevorzugt wird ein anderes als das gerade gefundene ([replacing]); gibt es
+ * keines, bleibt das Monster im Spiel.
+ */
+fun pickFreshMonster(cards: List<Card>, totalMonsters: Int, replacing: Int): Int? {
+    val onBoard = cards.map { it.monsterId }.toSet()
+    val fresh = (0 until totalMonsters).filter { it !in onBoard }
+    return fresh.randomOrNull() ?: replacing.takeIf { it in 0 until totalMonsters }
+}
+
+/**
+ * Endlos-Modus: Ersetzt das gefundene Paar durch ein neues Monsterpaar –
+ * gleiche Karten-IDs, verdeckt, wieder ungefunden.
+ */
+fun replaceMatchedPair(cards: List<Card>, monsterId: Int, newMonsterId: Int): List<Card> {
+    var variant = 0
+    return cards.map { card ->
+        if (card.monsterId == monsterId) {
+            card.copy(
+                monsterId = newMonsterId,
+                isFaceUp = false,
+                isMatched = false,
+                faceVariant = variant++ % 2,
+            )
+        } else {
+            card
+        }
+    }
+}
+
+/**
+ * Ordnet jedem Motiv eines Decks einen fortlaufenden Symbolindex zu (0, 1, 2 …),
+ * abgeleitet aus den sortierten Monster-IDs. So bekommt im Zahlen-Deck jedes
+ * Paar eine eigene Zahl und im Formen-Deck eine eigene Form – ohne Dubletten.
+ */
+fun symbolIndices(cards: List<Card>): Map<Int, Int> =
+    cards.map { it.monsterId }
+        .distinct()
+        .sorted()
+        .withIndex()
+        .associate { (index, monsterId) -> monsterId to index }
+
+/**
+ * Mischt alle noch verdeckten, ungefundenen Karten neu durch (Wirbel-Joker und
+ * Schütteln). Gefundene Paare und gerade aufgedeckte Karten bleiben liegen.
+ */
+fun shuffleHiddenCards(cards: List<Card>, permutation: (List<Int>) -> List<Int>): List<Card> {
+    val movableIds = cards.filter { !it.isMatched && !it.isFaceUp }.map { it.id }
+    if (movableIds.size < 2) return cards
+    val shuffledIds = permutation(movableIds)
+    // Position i der beweglichen Karten bekommt den Inhalt von shuffledIds[i].
+    val byId = cards.associateBy { it.id }
+    val newContentFor = movableIds.zip(shuffledIds).toMap()
+    return cards.map { card ->
+        val sourceId = newContentFor[card.id] ?: return@map card
+        val source = byId.getValue(sourceId)
+        card.copy(monsterId = source.monsterId, faceVariant = source.faceVariant)
+    }
+}
 
 /**
  * Wählt das nächste Suchziel im Suchspiel-Modus: ein zufälliges Monster,
@@ -116,6 +203,31 @@ fun jokerChargesAfterMatch(streak: Int, lupe: Int, blitz: Int): Pair<Int, Int> =
         if (streak == 3) (lupe + 1).coerceAtMost(2) else lupe,
         if (streak == 5) (blitz + 1).coerceAtMost(1) else blitz,
     )
+
+/**
+ * Wirbel-Joker: Eine Serie von sieben Treffern lädt einen Wirbel (höchstens 1),
+ * der alle verdeckten Karten neu mischt.
+ */
+fun wirbelChargeAfterMatch(streak: Int, wirbel: Int): Int =
+    if (streak == 7) (wirbel + 1).coerceAtMost(1) else wirbel
+
+/**
+ * Adaptive Vorschauzeit: Wer schon oft gewonnen hat, bekommt eine kürzere
+ * Einprägezeit; wer gerade schwächer gespielt hat, etwas mehr. Bleibt immer
+ * zwischen 900 ms und 2600 ms – nie hektisch, nie langweilig.
+ *
+ * @param gamesWon insgesamt gewonnene Partien
+ * @param lastGameStars Sterne der letzten Partie (0 = noch keine gespielt)
+ */
+fun previewMillisFor(difficulty: Difficulty, gamesWon: Int, lastGameStars: Int): Long {
+    // Größere Raster brauchen grundsätzlich länger zum Einprägen.
+    val base = 1200L + difficulty.pairCount * 60L
+    // Routine verkürzt, aber gedeckelt.
+    val experience = (gamesWon.coerceAtMost(20)) * 25L
+    // Nach einer schwachen Partie gibt es einen Moment mehr Zeit.
+    val support = if (lastGameStars == 1) 300L else 0L
+    return (base - experience + support).coerceIn(900L, 2600L)
+}
 
 /**
  * Kompletter, unveränderlicher Zustand einer Partie.
@@ -165,4 +277,12 @@ data class GameState(
     val hintId: Int? = null,
     // Gewählte Spieler-Monster (Pass-and-Play); Index = Spielerindex.
     val playerAvatars: List<Int> = DEFAULT_PLAYER_AVATARS,
+    // Kartenmotive dieser Partie (Monster, Zahlen oder Formen).
+    val deck: DeckType = DeckType.MONSTERS,
+    // Koop: zu zweit auf ein gemeinsames Konto statt gegeneinander.
+    val coop: Boolean = false,
+    // Wirbel-Joker: mischt alle verdeckten Karten neu.
+    val wirbelCharges: Int = 0,
+    // Schütteln zum Mischen ist einmal pro Partie erlaubt.
+    val shakeUsed: Boolean = false,
 )

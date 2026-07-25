@@ -14,6 +14,8 @@ import com.memomonster.game.feedback.HapticManager
 import com.memomonster.game.model.CUSTOM_MONSTER_ID
 import com.memomonster.game.model.Card
 import com.memomonster.game.model.DEFAULT_PLAYER_AVATARS
+import com.memomonster.game.model.DailyTask
+import com.memomonster.game.model.DeckType
 import com.memomonster.game.model.Difficulty
 import com.memomonster.game.model.GameMode
 import com.memomonster.game.model.GameSettings
@@ -22,13 +24,22 @@ import com.memomonster.game.model.GameStats
 import com.memomonster.game.model.Highscore
 import com.memomonster.game.model.MonsterSpec
 import com.memomonster.game.model.buildShuffledCards
+import com.memomonster.game.model.dailyProgressAfterMatch
+import com.memomonster.game.model.dailyTaskFor
+import com.memomonster.game.model.isDailyTaskDone
 import com.memomonster.game.model.jokerChargesAfterMatch
 import com.memomonster.game.model.nextAvatarId
+import com.memomonster.game.model.pickFreshMonster
 import com.memomonster.game.model.pickNextSearchTarget
+import com.memomonster.game.model.previewMillisFor
+import com.memomonster.game.model.replaceMatchedPair
 import com.memomonster.game.model.shouldOfferHint
+import com.memomonster.game.model.shuffleHiddenCards
+import com.memomonster.game.model.wirbelChargeAfterMatch
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import java.time.LocalDate
 
 /** Sichtbarer Bildschirm – in der VM gehalten, damit er Rotation übersteht. */
 enum class Screen { START, GAME, WIN, SETTINGS, COLLECTION, TROPHIES, EDITOR }
@@ -79,6 +90,31 @@ class GameViewModel(
     var playerAvatars by mutableStateOf(DEFAULT_PLAYER_AVATARS)
         private set
 
+    // Markiertes Lieblingsmonster (null = keines).
+    var favoriteMonster by mutableStateOf<Int?>(null)
+        private set
+
+    // Wie oft jedes Monster bisher gefunden wurde.
+    var findCounts by mutableStateOf<Map<Int, Int>>(emptyMap())
+        private set
+
+    // Verdiente Sticker.
+    var stickers by mutableStateOf<Set<Int>>(emptySet())
+        private set
+
+    /** Heutiger Kalendertag – Grundlage für Tagesaufgabe und Spieltage-Serie. */
+    private val today: Long = LocalDate.now().toEpochDay()
+
+    /** Aufgabe des Tages (deterministisch aus dem Datum). */
+    val dailyTask: DailyTask get() = dailyTaskFor(today, totalMonsters)
+
+    // Fortschritt der heutigen Tagesaufgabe.
+    var dailyProgress by mutableStateOf(0)
+        private set
+
+    /** Ist die Tagesaufgabe heute schon geschafft? */
+    val dailyTaskDone: Boolean get() = isDailyTaskDone(dailyTask, dailyProgress)
+
     // Vorbelegt mit true, damit das Tutorial nicht kurz aufblitzt,
     // bevor der persistierte Wert geladen ist.
     private var tutorialSeen by mutableStateOf(true)
@@ -92,9 +128,6 @@ class GameViewModel(
 
     // Anzahl der insgesamt verfügbaren Monstermotive (= Umfang des Sammelalbums).
     val totalMonsters = 16
-
-    // Dauer der Anfangsvorschau in Millisekunden.
-    private val previewMillis = 1500L
 
     private var firstFlippedId: Int? = null
     private var busy = false
@@ -153,6 +186,10 @@ class GameViewModel(
         }
         viewModelScope.launch { repository.customMonsterFlow.collect { customSpec = it } }
         viewModelScope.launch { repository.playerAvatarsFlow.collect { playerAvatars = it } }
+        viewModelScope.launch { repository.favoriteMonsterFlow.collect { favoriteMonster = it } }
+        viewModelScope.launch { repository.findCountsFlow.collect { findCounts = it } }
+        viewModelScope.launch { repository.stickersFlow.collect { stickers = it } }
+        viewModelScope.launch { repository.dailyProgressFlow(today).collect { dailyProgress = it } }
     }
 
     // --- Zustands-/Navigations-Helfer (persistieren in den SavedStateHandle) --
@@ -169,19 +206,34 @@ class GameViewModel(
 
     // --- Navigation ----------------------------------------------------------
 
-    fun startGame(difficulty: Difficulty, playerCount: Int = 1, mode: GameMode = GameMode.CLASSIC) {
-        newGame(difficulty, playerCount, mode)
+    fun startGame(
+        difficulty: Difficulty,
+        playerCount: Int = 1,
+        mode: GameMode = GameMode.CLASSIC,
+        deck: DeckType = DeckType.MONSTERS,
+        coop: Boolean = false,
+    ) {
+        newGame(difficulty, playerCount, mode, deck, coop)
         navigate(Screen.GAME)
     }
 
     fun playAgain() {
-        newGame(state.difficulty, state.playerCount, state.mode)
+        newGame(state.difficulty, state.playerCount, state.mode, state.deck, state.coop)
         navigate(Screen.GAME)
     }
 
     fun goToStart() {
         cancelJobs()
+        submitEndlessResultIfNeeded()
         navigate(Screen.START)
+    }
+
+    /** Endlos-Partien werden beim Verlassen gewertet – sie enden nie von selbst. */
+    private fun submitEndlessResultIfNeeded() {
+        if (state.mode != GameMode.ENDLESS) return
+        val pairs = state.playerScores.sum()
+        if (pairs <= 0) return
+        viewModelScope.launch { repository.submitEndlessResult(pairs) }
     }
 
     fun openSettings() = navigate(Screen.SETTINGS)
@@ -205,7 +257,13 @@ class GameViewModel(
      * Startet eine neue Partie: mischen, kurz alle Karten zeigen (außer im
      * Klang-Modus, wo es nichts zu sehen gibt), dann Timer starten.
      */
-    private fun newGame(difficulty: Difficulty, playerCount: Int, mode: GameMode) {
+    private fun newGame(
+        difficulty: Difficulty,
+        playerCount: Int,
+        mode: GameMode,
+        deck: DeckType,
+        coop: Boolean,
+    ) {
         cancelJobs()
         firstFlippedId = null
         busy = false
@@ -219,6 +277,8 @@ class GameViewModel(
             // Während der Vorschau liegen alle Karten offen.
             faceUp = withPreview,
             customEnabled = customSpec != null,
+            // Das Lieblingsmonster ist immer mit von der Partie.
+            favoriteMonsterId = favoriteMonster,
         )
 
         updateState(
@@ -229,12 +289,16 @@ class GameViewModel(
                 playerCount = playerCount.coerceIn(1, 2),
                 mode = mode,
                 playerAvatars = playerAvatars,
+                deck = deck,
+                coop = coop && playerCount == 2,
             )
         )
 
-        viewModelScope.launch { repository.recordGameStarted() }
+        viewModelScope.launch { repository.recordGameStarted(today) }
 
         if (withPreview) {
+            // Adaptive Vorschau: Routine verkürzt, eine schwache Partie verlängert.
+            val previewMillis = previewMillisFor(difficulty, stats.gamesWon, stats.lastGameStars)
             previewJob = viewModelScope.launch {
                 delay(previewMillis)
                 updateState(
@@ -334,10 +398,17 @@ class GameViewModel(
      */
     private fun stateAfterPairFound(s: GameState, monsterId: Int, countStreak: Boolean): GameState {
         val newStreak = if (countStreak) s.streak + 1 else s.streak
-        val (lupe, blitz) = if (countStreak && s.mode == GameMode.CLASSIC && s.playerCount == 1) {
+        // Joker gibt es im Solo-Spiel von Klassik und Endlos.
+        val jokerModes = s.mode == GameMode.CLASSIC || s.mode == GameMode.ENDLESS
+        val (lupe, blitz) = if (countStreak && jokerModes && s.playerCount == 1) {
             jokerChargesAfterMatch(newStreak, s.lupeCharges, s.blitzCharges)
         } else {
             s.lupeCharges to s.blitzCharges
+        }
+        val wirbel = if (countStreak && jokerModes && s.playerCount == 1) {
+            wirbelChargeAfterMatch(newStreak, s.wirbelCharges)
+        } else {
+            s.wirbelCharges
         }
         return s.copy(
             cards = s.cards.map { c ->
@@ -351,6 +422,7 @@ class GameViewModel(
             celebrations = if (countStreak && newStreak >= 2) s.celebrations + 1 else s.celebrations,
             lupeCharges = lupe,
             blitzCharges = blitz,
+            wirbelCharges = wirbel,
         )
     }
 
@@ -369,6 +441,7 @@ class GameViewModel(
             val next = stateAfterPairFound(state, target, countStreak = true)
             updateState(next.copy(searchTargetId = pickNextSearchTarget(next.cards)))
             playMatchFeedback(next.streak)
+            recordFind(target)
             checkWin()
         } else {
             busy = true
@@ -401,6 +474,13 @@ class GameViewModel(
                 updateState(next)
                 playMatchFeedback(next.streak)
                 playTwinDuet(first.monsterId)
+                recordFind(first.monsterId)
+                if (state.mode == GameMode.ENDLESS) {
+                    // Endlos: Das Paar darf kurz gefeiert werden und macht dann
+                    // Platz für ein neues Monsterpaar.
+                    delay(700)
+                    replaceEndlessPair(first.monsterId)
+                }
                 busy = false
                 checkWin()
             } else {
@@ -420,6 +500,32 @@ class GameViewModel(
                 busy = false
             }
         }
+    }
+
+    /**
+     * Ein gefundenes Paar zählt für den Fundzähler des Monsters und – wenn es
+     * das gesuchte ist – für die Tagesaufgabe.
+     */
+    private fun recordFind(monsterId: Int) {
+        val task = dailyTask
+        val nextProgress = dailyProgressAfterMatch(task, monsterId, dailyProgress)
+        viewModelScope.launch {
+            repository.recordMonsterFound(monsterId)
+            if (nextProgress != dailyProgress) {
+                repository.updateDailyProgress(
+                    epochDay = today,
+                    progress = nextProgress,
+                    done = isDailyTaskDone(task, nextProgress),
+                    stickerId = task.stickerId,
+                )
+            }
+        }
+    }
+
+    /** Endlos-Modus: gefundenes Paar durch ein frisches Monsterpaar ersetzen. */
+    private fun replaceEndlessPair(monsterId: Int) {
+        val fresh = pickFreshMonster(state.cards, totalMonsters, monsterId) ?: return
+        updateState(state.copy(cards = replaceMatchedPair(state.cards, monsterId, fresh)))
     }
 
     /** Die wiedervereinten Zwillinge „singen" ein kurzes Zwei-Ton-Duett. */
@@ -468,6 +574,43 @@ class GameViewModel(
         checkWin()
     }
 
+    /** Wirbel: mischt alle verdeckten Karten neu durch. */
+    fun useWirbel() {
+        if (state.wirbelCharges <= 0) return
+        if (!canShuffleNow()) return
+        updateState(
+            state.copy(
+                wirbelCharges = state.wirbelCharges - 1,
+                cards = shuffleHiddenCards(state.cards) { it.shuffled() },
+            )
+        )
+        soundManager.playFlip()
+        hapticManager.tick()
+    }
+
+    /**
+     * Schütteln mischt das verdeckte Feld – einmal pro Partie, damit es ein
+     * besonderer Moment bleibt und niemand aus Versehen alles durcheinander
+     * bringt.
+     */
+    fun onShakeDetected() {
+        if (state.shakeUsed) return
+        if (!canShuffleNow()) return
+        updateState(
+            state.copy(
+                shakeUsed = true,
+                cards = shuffleHiddenCards(state.cards) { it.shuffled() },
+            )
+        )
+        soundManager.playFlip()
+        hapticManager.tick()
+    }
+
+    /** Mischen ist nur in einer ruhigen Spielsituation erlaubt. */
+    private fun canShuffleNow(): Boolean =
+        screen == Screen.GAME && !busy && !state.isPreviewing && !state.isPaused &&
+            !state.isWon && firstFlippedId == null
+
     private fun flip(cardId: Int, faceUp: Boolean) {
         updateState(
             state.copy(
@@ -479,6 +622,8 @@ class GameViewModel(
     }
 
     private fun checkWin() {
+        // Der Endlos-Modus kennt kein Ende – er wird beim Verlassen gewertet.
+        if (state.mode == GameMode.ENDLESS) return
         if (state.cards.isEmpty() || !state.cards.all { it.isMatched }) return
 
         timerJob?.cancel()
@@ -555,6 +700,12 @@ class GameViewModel(
      */
     fun pokeMonster(monsterId: Int) {
         soundManager.playVoice(voiceIdFor(monsterId))
+    }
+
+    /** Lieblingsmonster markieren oder abwählen (Herz im Sammelalbum). */
+    fun toggleFavoriteMonster(monsterId: Int) {
+        soundManager.playVoice(voiceIdFor(monsterId))
+        viewModelScope.launch { repository.toggleFavoriteMonster(monsterId) }
     }
 
     /** Eltern-Funktion: setzt Bestwerte, Statistiken, Album und Theme zurück. */

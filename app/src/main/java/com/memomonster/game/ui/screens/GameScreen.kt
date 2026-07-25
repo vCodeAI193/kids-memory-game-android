@@ -1,5 +1,10 @@
 package com.memomonster.game.ui.screens
 
+import android.content.Context
+import android.hardware.Sensor
+import android.hardware.SensorEvent
+import android.hardware.SensorEventListener
+import android.hardware.SensorManager
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -10,6 +15,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -18,10 +24,14 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.material3.windowsizeclass.WindowSizeClass
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
@@ -45,6 +55,7 @@ import com.memomonster.game.ui.components.PauseGlyph
 import com.memomonster.game.ui.components.PlayGlyph
 import com.memomonster.game.ui.components.PlayerPill
 import com.memomonster.game.ui.components.RoundIconButton
+import com.memomonster.game.ui.components.SwirlGlyph
 import com.memomonster.game.ui.components.TutorialOverlay
 import com.memomonster.game.ui.components.formatTime
 import com.memomonster.game.ui.theme.AccentAction
@@ -57,6 +68,7 @@ import nl.dionsegijn.konfetti.core.Party
 import nl.dionsegijn.konfetti.core.Position
 import nl.dionsegijn.konfetti.core.emitter.Emitter
 import java.util.concurrent.TimeUnit
+import kotlin.math.sqrt
 
 /**
  * Spielbildschirm: Kopfzeile mit Home-, Pause-Button, Modus-abhängigen Anzeigen
@@ -78,7 +90,15 @@ fun GameScreen(
     onUseLupe: () -> Unit = {},
     onUseBlitz: () -> Unit = {},
     tableMode: Boolean = false,
+    onUseWirbel: () -> Unit = {},
+    onShake: () -> Unit = {},
 ) {
+    // Schütteln mischt einmal pro Partie – nur in ruhigen Spielphasen.
+    ShakeDetector(
+        enabled = !state.shakeUsed && !state.isPaused && !state.isPreviewing && !state.isWon,
+        onShake = onShake,
+    )
+
     Box(modifier = modifier.fillMaxSize()) {
         Column(
             modifier = Modifier
@@ -94,7 +114,16 @@ fun GameScreen(
                 onUseLupe = onUseLupe,
                 onUseBlitz = onUseBlitz,
                 tableMode = tableMode,
+                onUseWirbel = onUseWirbel,
             )
+
+            // Textfreier Fortschritt: gefundene Paare als Reihe von Blöcken.
+            if (state.mode != GameMode.ENDLESS && state.cards.isNotEmpty()) {
+                PairProgress(
+                    found = state.cards.count { it.isMatched } / 2,
+                    total = state.difficulty.pairCount,
+                )
+            }
 
             Spacer(Modifier.size(4.dp))
 
@@ -111,6 +140,7 @@ fun GameScreen(
                 customSpec = customSpec,
                 suspenseIds = state.suspenseIds,
                 hintId = state.hintId,
+                deck = state.deck,
             )
         }
 
@@ -165,6 +195,7 @@ private fun GameHeader(
     onUseLupe: () -> Unit,
     onUseBlitz: () -> Unit,
     tableMode: Boolean,
+    onUseWirbel: () -> Unit,
 ) {
     Row(
         modifier = Modifier
@@ -206,6 +237,16 @@ private fun GameHeader(
                 // Tisch-Modus: Anzeige dem gegenübersitzenden Kind zuwenden.
                 upsideDown = tableMode,
             )
+        } else if (state.mode == GameMode.ENDLESS) {
+            // Endlos: Es zählt nur, wie viele Paare am Stück gefunden wurden.
+            val pairs = state.playerScores.sum()
+            val pairsDesc = stringResource(R.string.cd_endless_pairs, pairs)
+            IconValuePill(
+                iconColor = MonsterColors[3],
+                iconText = "∞",
+                value = pairs.toString(),
+                modifier = Modifier.semantics { contentDescription = pairsDesc },
+            )
         } else {
             val timeDesc = stringResource(R.string.cd_elapsed_time, formatTime(state.elapsedSeconds))
             IconValuePill(
@@ -224,8 +265,30 @@ private fun GameHeader(
             )
         }
 
-        // Joker gibt es nur im klassischen 1-Spieler-Modus.
-        if (state.mode == GameMode.CLASSIC && state.playerCount == 1) {
+        // Serien-Flamme: Ab zwei Treffern in Folge lodert es sichtbar.
+        if (state.streak >= 2) {
+            val streakDesc = stringResource(R.string.cd_streak, state.streak)
+            IconValuePill(
+                iconColor = MonsterColors[2],
+                iconText = "🔥",
+                value = state.streak.toString(),
+                modifier = Modifier.semantics { contentDescription = streakDesc },
+            )
+        }
+
+        // Joker gibt es im Solo-Spiel von Klassik und Endlos.
+        if ((state.mode == GameMode.CLASSIC || state.mode == GameMode.ENDLESS) &&
+            state.playerCount == 1
+        ) {
+            if (state.wirbelCharges > 0) {
+                JokerButton(
+                    charges = state.wirbelCharges,
+                    color = MonsterColors[5],
+                    contentDescription = stringResource(R.string.cd_joker_wirbel, state.wirbelCharges),
+                    onClick = onUseWirbel,
+                ) { SwirlGlyph() }
+            }
+
             JokerButton(
                 charges = state.lupeCharges,
                 color = MonsterColors[1],
@@ -246,6 +309,72 @@ private fun GameHeader(
             contentDescription = stringResource(R.string.cd_pause),
             onClick = { if (pauseEnabled) onTogglePause() },
         ) { PauseGlyph() }
+    }
+}
+
+/**
+ * Textfreier Fortschritt: ein Block je Paar, gefundene Paare leuchten auf.
+ * Kinder sehen so ohne Zahlen, wie weit sie sind.
+ */
+@Composable
+private fun PairProgress(found: Int, total: Int) {
+    if (total <= 0) return
+    val desc = stringResource(R.string.cd_pair_progress, found, total)
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 20.dp)
+            .semantics { contentDescription = desc },
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        repeat(total) { index ->
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .height(8.dp)
+                    .clip(RoundedCornerShape(4.dp))
+                    .background(if (index < found) MonsterColors[3] else Color(0x22000000)),
+            )
+        }
+    }
+}
+
+/**
+ * Erkennt kräftiges Schütteln über den Beschleunigungssensor. Fehlt der Sensor,
+ * passiert schlicht nichts – das Feature ist ein Extra, keine Voraussetzung.
+ */
+@Composable
+private fun ShakeDetector(enabled: Boolean, onShake: () -> Unit) {
+    val context = LocalContext.current
+    val currentOnShake by rememberUpdatedState(onShake)
+
+    DisposableEffect(enabled, context) {
+        val manager = context.getSystemService(Context.SENSOR_SERVICE) as? SensorManager
+        val sensor = manager?.getDefaultSensor(Sensor.TYPE_ACCELEROMETER)
+        if (!enabled || manager == null || sensor == null) {
+            return@DisposableEffect onDispose { }
+        }
+
+        var lastTrigger = 0L
+        val listener = object : SensorEventListener {
+            override fun onSensorChanged(event: SensorEvent) {
+                if (event.values.size < 3) return
+                val x = event.values[0]
+                val y = event.values[1]
+                val z = event.values[2]
+                val gForce = sqrt(x * x + y * y + z * z) / SensorManager.GRAVITY_EARTH
+                val now = System.currentTimeMillis()
+                // Deutlich über der Erdbeschleunigung und nicht zu oft nacheinander.
+                if (gForce > 2.4f && now - lastTrigger > 1500) {
+                    lastTrigger = now
+                    currentOnShake()
+                }
+            }
+
+            override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) = Unit
+        }
+        manager.registerListener(listener, sensor, SensorManager.SENSOR_DELAY_UI)
+        onDispose { manager.unregisterListener(listener) }
     }
 }
 

@@ -16,8 +16,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.memomonster.game.model.Card
+import com.memomonster.game.model.DeckType
 import com.memomonster.game.model.MonsterSpec
 import com.memomonster.game.model.landscapeColumns
+import com.memomonster.game.model.symbolIndices
 
 /**
  * Responsives Kartenraster. Im Hochformat folgt die Spaltenzahl dem
@@ -40,8 +42,12 @@ fun GameGrid(
     customSpec: MonsterSpec? = null,
     suspenseIds: Set<Int> = emptySet(),
     hintId: Int? = null,
+    deck: DeckType = DeckType.MONSTERS,
 ) {
     val isExpanded = windowSizeClass.widthSizeClass != WindowWidthSizeClass.Compact
+
+    // Zahlen und Formen brauchen je Motiv einen eigenen Symbolindex.
+    val symbols = if (deck == DeckType.MONSTERS) emptyMap() else symbolIndices(cards)
 
     val horizontalPadding = if (isExpanded) 24.dp else 12.dp
     val spacing = if (isExpanded) 12.dp else 6.dp
@@ -80,6 +86,8 @@ fun GameGrid(
                     customSpec = customSpec,
                     isSuspense = card.id in suspenseIds,
                     isHinted = card.id == hintId,
+                    deck = deck,
+                    symbolIndex = symbols[card.monsterId] ?: 0,
                 )
             }
         }

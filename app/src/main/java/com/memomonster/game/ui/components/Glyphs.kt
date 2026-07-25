@@ -217,3 +217,63 @@ fun TrophyGlyph(modifier: Modifier = Modifier.size(28.dp), tint: Color = Color(0
         drawRect(tint, topLeft = Offset(w * 0.3f, h * 0.78f), size = Size(w * 0.4f, h * 0.10f))
     }
 }
+
+/** Wirbel: eine Spirale – mischt alle verdeckten Karten neu durch. */
+@Composable
+fun SwirlGlyph(modifier: Modifier = Modifier.size(24.dp), tint: Color = Color.White) {
+    Canvas(modifier = modifier) {
+        val w = size.width
+        val h = size.height
+        val stroke = w * 0.11f
+        // Spirale aus drei enger werdenden Bögen.
+        val spiral = Path().apply {
+            moveTo(w * 0.5f, h * 0.08f)
+            cubicTo(w * 0.98f, h * 0.12f, w * 0.96f, h * 0.86f, w * 0.42f, h * 0.84f)
+            cubicTo(w * 0.10f, h * 0.82f, w * 0.14f, h * 0.34f, w * 0.52f, h * 0.36f)
+            cubicTo(w * 0.74f, h * 0.38f, w * 0.72f, h * 0.64f, w * 0.50f, h * 0.62f)
+        }
+        drawPath(spiral, tint, style = Stroke(width = stroke))
+    }
+}
+
+/** Herz – Markierung des Lieblingsmonsters im Sammelalbum. */
+@Composable
+fun HeartGlyph(
+    modifier: Modifier = Modifier.size(24.dp),
+    tint: Color = Color(0xFFE53935),
+    filled: Boolean = true,
+) {
+    Canvas(modifier = modifier) {
+        val w = size.width
+        val h = size.height
+        val heart = Path().apply {
+            moveTo(w * 0.5f, h * 0.88f)
+            cubicTo(w * -0.08f, h * 0.52f, w * 0.16f, h * 0.06f, w * 0.5f, h * 0.32f)
+            cubicTo(w * 0.84f, h * 0.06f, w * 1.08f, h * 0.52f, w * 0.5f, h * 0.88f)
+            close()
+        }
+        if (filled) {
+            drawPath(heart, tint)
+        } else {
+            drawPath(heart, tint, style = Stroke(width = w * 0.12f))
+        }
+    }
+}
+
+/** Infinity-Zeichen für den Endlos-Modus. */
+@Composable
+fun InfinityGlyph(modifier: Modifier = Modifier.size(30.dp), tint: Color = TextDark) {
+    Canvas(modifier = modifier) {
+        val w = size.width
+        val h = size.height
+        val stroke = w * 0.10f
+        val loop = Path().apply {
+            moveTo(w * 0.5f, h * 0.5f)
+            cubicTo(w * 0.30f, h * 0.14f, w * 0.02f, h * 0.28f, w * 0.10f, h * 0.5f)
+            cubicTo(w * 0.18f, h * 0.72f, w * 0.38f, h * 0.66f, w * 0.5f, h * 0.5f)
+            cubicTo(w * 0.62f, h * 0.34f, w * 0.82f, h * 0.28f, w * 0.90f, h * 0.5f)
+            cubicTo(w * 0.98f, h * 0.72f, w * 0.70f, h * 0.86f, w * 0.5f, h * 0.5f)
+        }
+        drawPath(loop, tint, style = Stroke(width = stroke))
+    }
+}

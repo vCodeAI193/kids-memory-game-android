@@ -18,7 +18,10 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -37,21 +40,29 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.memomonster.game.R
 import com.memomonster.game.model.DEFAULT_PLAYER_AVATARS
+import com.memomonster.game.model.DailyTask
+import com.memomonster.game.model.DeckType
 import com.memomonster.game.model.Difficulty
 import com.memomonster.game.model.GameMode
 import com.memomonster.game.model.Highscore
+import com.memomonster.game.ui.components.CheckGlyph
 import com.memomonster.game.ui.components.GearGlyph
+import com.memomonster.game.ui.components.HeartGlyph
+import com.memomonster.game.ui.components.InfinityGlyph
 import com.memomonster.game.ui.components.MagnifierGlyph
 import com.memomonster.game.ui.components.MonsterFace
 import com.memomonster.game.ui.components.NoteGlyph
+import com.memomonster.game.ui.components.NumberFace
 import com.memomonster.game.ui.components.PlayGlyph
 import com.memomonster.game.ui.components.RoundIconButton
+import com.memomonster.game.ui.components.ShapeFace
 import com.memomonster.game.ui.components.StarRow
 import com.memomonster.game.ui.components.TrophyGlyph
 import com.memomonster.game.ui.theme.AccentAction
 import com.memomonster.game.ui.theme.AccentNav
 import com.memomonster.game.ui.theme.MonsterGreen
 import com.memomonster.game.ui.theme.MonsterOrange
+import com.memomonster.game.ui.theme.MonsterPurple
 import com.memomonster.game.ui.theme.MonsterRed
 import com.memomonster.game.ui.theme.TextDark
 import androidx.compose.ui.res.stringResource
@@ -67,7 +78,7 @@ import androidx.compose.ui.semantics.semantics
  */
 @Composable
 fun StartScreen(
-    onStart: (Difficulty, Int, GameMode) -> Unit,
+    onStart: (Difficulty, Int, GameMode, DeckType, Boolean) -> Unit,
     highscores: Map<Difficulty, Highscore>,
     onOpenSettings: () -> Unit,
     onOpenCollection: () -> Unit,
@@ -76,48 +87,89 @@ fun StartScreen(
     onPokeMonster: (Int) -> Unit = {},
     playerAvatars: List<Int> = DEFAULT_PLAYER_AVATARS,
     onCycleAvatar: (Int) -> Unit = {},
+    totalStars: Int = 0,
+    dailyTask: DailyTask? = null,
+    dailyProgress: Int = 0,
+    dailyDone: Boolean = false,
 ) {
     var selected by remember { mutableStateOf(Difficulty.EASY) }
     var players by remember { mutableStateOf(1) }
     var mode by remember { mutableStateOf(GameMode.CLASSIC) }
+    var deck by remember { mutableStateOf(DeckType.MONSTERS) }
+    var coop by remember { mutableStateOf(false) }
 
     Box(modifier = modifier.fillMaxSize()) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(24.dp),
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 24.dp, vertical = 16.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center,
         ) {
             BouncingMonsters(onPoke = onPokeMonster)
 
-            Spacer(Modifier.height(16.dp))
+            Spacer(Modifier.height(12.dp))
 
             Text(
                 text = "Memo Monster",
-                fontSize = 44.sp,
+                fontSize = 40.sp,
                 fontWeight = FontWeight.Black,
                 color = AccentNav,
                 textAlign = TextAlign.Center,
             )
 
-            Spacer(Modifier.height(24.dp))
+            Spacer(Modifier.height(12.dp))
 
-            // Spielmodus: Klassik (Auge), Klang (Note), Suchen (Lupe).
-            // Klang und Suchen sind 1-Spieler-Modi.
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                GameModeOption(GameMode.CLASSIC, mode == GameMode.CLASSIC) { mode = GameMode.CLASSIC }
-                GameModeOption(GameMode.SOUND, mode == GameMode.SOUND) {
-                    mode = GameMode.SOUND
-                    players = 1
-                }
-                GameModeOption(GameMode.SEARCH, mode == GameMode.SEARCH) {
-                    mode = GameMode.SEARCH
-                    players = 1
+            // Sternenkonto und Tagesaufgabe: zwei kleine Anreize ohne Druck.
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                StarAccount(totalStars = totalStars)
+                if (dailyTask != null) {
+                    DailyTaskPill(
+                        task = dailyTask,
+                        progress = dailyProgress,
+                        done = dailyDone,
+                        onPoke = onPokeMonster,
+                    )
                 }
             }
 
             Spacer(Modifier.height(16.dp))
+
+            // Spielmodus: Klassik (Auge), Klang (Note), Suchen (Lupe), Endlos (∞).
+            // Klang, Suchen und Endlos sind 1-Spieler-Modi.
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                GameModeOption(GameMode.CLASSIC, mode == GameMode.CLASSIC) { mode = GameMode.CLASSIC }
+                GameModeOption(GameMode.SOUND, mode == GameMode.SOUND) {
+                    mode = GameMode.SOUND
+                    players = 1
+                    deck = DeckType.MONSTERS
+                }
+                GameModeOption(GameMode.SEARCH, mode == GameMode.SEARCH) {
+                    mode = GameMode.SEARCH
+                    players = 1
+                    deck = DeckType.MONSTERS
+                }
+                GameModeOption(GameMode.ENDLESS, mode == GameMode.ENDLESS) {
+                    mode = GameMode.ENDLESS
+                    players = 1
+                }
+            }
+
+            Spacer(Modifier.height(14.dp))
+
+            // Kartenmotive: Monster, Zahlen oder Formen (nur wo es Sinn ergibt).
+            if (mode == GameMode.CLASSIC || mode == GameMode.ENDLESS) {
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    DeckType.entries.forEach { option ->
+                        DeckOption(option, deck == option) { deck = option }
+                    }
+                }
+                Spacer(Modifier.height(14.dp))
+            }
 
             // Spieleranzahl: allein oder zu zweit (Pass-and-Play, nur Klassik).
             Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -136,34 +188,43 @@ fun StartScreen(
                 }
             }
 
-            // Zu zweit: jedes Kind sucht sich sein eigenes Spielfiguren-Monster.
+            // Zu zweit: Spielfiguren wählen und entscheiden, ob gemeinsam
+            // (Koop) oder gegeneinander gespielt wird.
             if (players == 2) {
                 Spacer(Modifier.height(12.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(20.dp)) {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(16.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
                     AvatarPicker(playerIndex = 0, monsterId = playerAvatars.getOrElse(0) { 0 }) {
                         onCycleAvatar(0)
                     }
+                    CoopOption(isCoop = coop) { coop = !coop }
                     AvatarPicker(playerIndex = 1, monsterId = playerAvatars.getOrElse(1) { 5 }) {
                         onCycleAvatar(1)
                     }
                 }
             }
 
-            Spacer(Modifier.height(24.dp))
+            Spacer(Modifier.height(20.dp))
 
             // Schwierigkeitsauswahl inkl. erreichter Bestwert-Sterne.
-            Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 DifficultyOption(Difficulty.EASY, MonsterGreen, selected == Difficulty.EASY,
                     highscores[Difficulty.EASY]?.bestStars ?: 0) { selected = it }
                 DifficultyOption(Difficulty.MEDIUM, MonsterOrange, selected == Difficulty.MEDIUM,
                     highscores[Difficulty.MEDIUM]?.bestStars ?: 0) { selected = it }
                 DifficultyOption(Difficulty.HARD, MonsterRed, selected == Difficulty.HARD,
                     highscores[Difficulty.HARD]?.bestStars ?: 0) { selected = it }
+                DifficultyOption(Difficulty.EXPERT, MonsterPurple, selected == Difficulty.EXPERT,
+                    highscores[Difficulty.EXPERT]?.bestStars ?: 0) { selected = it }
             }
 
-            Spacer(Modifier.height(40.dp))
+            Spacer(Modifier.height(28.dp))
 
-            PlayButton(onClick = { onStart(selected, players, mode) })
+            PlayButton(onClick = { onStart(selected, players, mode, deck, coop) })
+
+            Spacer(Modifier.height(16.dp))
         }
 
         // Sammelalbum und Trophäen oben links.
@@ -211,6 +272,7 @@ private fun GameModeOption(
             GameMode.CLASSIC -> R.string.cd_mode_classic
             GameMode.SOUND -> R.string.cd_mode_sound
             GameMode.SEARCH -> R.string.cd_mode_search
+            GameMode.ENDLESS -> R.string.cd_mode_endless
         }
     )
     Box(
@@ -223,7 +285,7 @@ private fun GameModeOption(
                 shape = RoundedCornerShape(18.dp),
             )
             .clickable(role = Role.RadioButton) { onSelect() }
-            .padding(horizontal = 20.dp, vertical = 12.dp)
+            .padding(horizontal = 16.dp, vertical = 12.dp)
             .semantics {
                 contentDescription = desc
                 selected = isSelected
@@ -234,6 +296,148 @@ private fun GameModeOption(
             GameMode.CLASSIC -> EyeIcon()
             GameMode.SOUND -> NoteGlyph(modifier = Modifier.size(30.dp), tint = TextDark)
             GameMode.SEARCH -> MagnifierGlyph(modifier = Modifier.size(30.dp), tint = TextDark)
+            GameMode.ENDLESS -> InfinityGlyph(modifier = Modifier.size(30.dp), tint = TextDark)
+        }
+    }
+}
+
+/** Auswahlkachel für das Kartenmotiv: Monster, Zahlen oder Formen. */
+@Composable
+private fun DeckOption(deck: DeckType, isSelected: Boolean, onSelect: () -> Unit) {
+    val accent = MonsterGreen
+    val desc = stringResource(
+        when (deck) {
+            DeckType.MONSTERS -> R.string.cd_deck_monsters
+            DeckType.NUMBERS -> R.string.cd_deck_numbers
+            DeckType.SHAPES -> R.string.cd_deck_shapes
+        }
+    )
+    Box(
+        modifier = Modifier
+            .size(56.dp)
+            .clip(RoundedCornerShape(16.dp))
+            .background(if (isSelected) accent.copy(alpha = 0.15f) else Color(0x11000000))
+            .border(
+                width = if (isSelected) 4.dp else 2.dp,
+                color = if (isSelected) accent else Color(0x33000000),
+                shape = RoundedCornerShape(16.dp),
+            )
+            .clickable(role = Role.RadioButton) { onSelect() }
+            .semantics {
+                contentDescription = desc
+                selected = isSelected
+            },
+        contentAlignment = Alignment.Center,
+    ) {
+        when (deck) {
+            DeckType.MONSTERS -> MonsterFace(monsterId = 1, modifier = Modifier.size(40.dp))
+            DeckType.NUMBERS -> NumberFace(
+                number = 3,
+                variant = 0,
+                modifier = Modifier.size(40.dp),
+            )
+            DeckType.SHAPES -> ShapeFace(
+                shapeIndex = 2,
+                variant = 0,
+                modifier = Modifier.size(36.dp),
+            )
+        }
+    }
+}
+
+/** Umschalter „gegeneinander ↔ gemeinsam" für das Spiel zu zweit. */
+@Composable
+private fun CoopOption(isCoop: Boolean, onToggle: () -> Unit) {
+    val desc = stringResource(if (isCoop) R.string.cd_coop_on else R.string.cd_coop_off)
+    Box(
+        modifier = Modifier
+            .size(56.dp)
+            .clip(RoundedCornerShape(16.dp))
+            .background(if (isCoop) MonsterGreen.copy(alpha = 0.2f) else Color(0x11000000))
+            .border(
+                width = if (isCoop) 4.dp else 2.dp,
+                color = if (isCoop) MonsterGreen else Color(0x33000000),
+                shape = RoundedCornerShape(16.dp),
+            )
+            .clickable(role = Role.Checkbox) { onToggle() }
+            .semantics {
+                contentDescription = desc
+                selected = isCoop
+            },
+        contentAlignment = Alignment.Center,
+    ) {
+        if (isCoop) {
+            HeartGlyph(modifier = Modifier.size(30.dp), tint = MonsterGreen)
+        } else {
+            // Gegeneinander: zwei Blitze, die aufeinander zeigen.
+            Text(
+                text = "⚔",
+                fontSize = 24.sp,
+                fontWeight = FontWeight.Black,
+                color = TextDark,
+            )
+        }
+    }
+}
+
+/** Sternenkonto: alle je erspielten Sterne auf einen Blick. */
+@Composable
+private fun StarAccount(totalStars: Int) {
+    val desc = stringResource(R.string.cd_total_stars, totalStars)
+    Row(
+        modifier = Modifier
+            .clip(RoundedCornerShape(20.dp))
+            .background(Color(0x66FFFFFF))
+            .padding(horizontal = 12.dp, vertical = 6.dp)
+            .semantics { contentDescription = desc },
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        StarRow(filled = 1, total = 1, starSize = 20.dp, spacing = 0.dp)
+        Text(
+            text = " $totalStars",
+            fontSize = 20.sp,
+            fontWeight = FontWeight.Black,
+            color = TextDark,
+        )
+    }
+}
+
+/**
+ * Tagesaufgabe: „Finde heute X× dieses Monster." Fortschritt als Punktreihe,
+ * erledigte Aufgabe bekommt ein Häkchen. Antippen lässt das Monster rufen.
+ */
+@Composable
+private fun DailyTaskPill(
+    task: DailyTask,
+    progress: Int,
+    done: Boolean,
+    onPoke: (Int) -> Unit,
+) {
+    val desc = stringResource(R.string.cd_daily_task, task.targetCount, progress)
+    Row(
+        modifier = Modifier
+            .clip(RoundedCornerShape(20.dp))
+            .background(Color(0x66FFFFFF))
+            .clickable(role = Role.Button) { onPoke(task.monsterId) }
+            .padding(horizontal = 12.dp, vertical = 6.dp)
+            .semantics { contentDescription = desc },
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        MonsterFace(monsterId = task.monsterId, modifier = Modifier.size(28.dp), blinking = true)
+        if (done) {
+            CheckGlyph(modifier = Modifier.size(22.dp), tint = MonsterGreen)
+        } else {
+            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                repeat(task.targetCount) { index ->
+                    Box(
+                        modifier = Modifier
+                            .size(10.dp)
+                            .clip(CircleShape)
+                            .background(if (index < progress) MonsterGreen else Color(0x33000000)),
+                    )
+                }
+            }
         }
     }
 }
@@ -368,6 +572,7 @@ private fun DifficultyOption(
             Difficulty.EASY -> R.string.cd_difficulty_easy
             Difficulty.MEDIUM -> R.string.cd_difficulty_medium
             Difficulty.HARD -> R.string.cd_difficulty_hard
+            Difficulty.EXPERT -> R.string.cd_difficulty_expert
         }
     )
     Column(
@@ -376,7 +581,7 @@ private fun DifficultyOption(
             .background(if (isSelected) color.copy(alpha = 0.15f) else Color(0x11000000))
             .border(width = if (isSelected) 4.dp else 2.dp, color = borderColor, shape = RoundedCornerShape(20.dp))
             .clickable(role = Role.RadioButton) { onSelect(difficulty) }
-            .padding(horizontal = 14.dp, vertical = 14.dp)
+            .padding(horizontal = 10.dp, vertical = 12.dp)
             .semantics {
                 contentDescription = desc
                 selected = isSelected
@@ -390,16 +595,16 @@ private fun DifficultyOption(
             rows = difficulty.rows,
             color = color,
         )
-        Spacer(Modifier.height(10.dp))
+        Spacer(Modifier.height(8.dp))
         // Erreichte Bestwert-Sterne (grau, falls noch keine Runde gespielt).
-        StarRow(filled = bestStars, total = 3, starSize = 16.dp, spacing = 3.dp)
+        StarRow(filled = bestStars, total = 3, starSize = 14.dp, spacing = 2.dp)
     }
 }
 
 /** Zeichnet das Kartenraster eines Schwierigkeitsgrads als Miniatur. */
 @Composable
 private fun MiniGridPreview(columns: Int, rows: Int, color: Color) {
-    androidx.compose.foundation.Canvas(modifier = Modifier.size(width = 56.dp, height = 44.dp)) {
+    androidx.compose.foundation.Canvas(modifier = Modifier.size(width = 46.dp, height = 38.dp)) {
         val gap = 2.dp.toPx()
         val cellW = (size.width - gap * (columns - 1)) / columns
         val cellH = (size.height - gap * (rows - 1)) / rows

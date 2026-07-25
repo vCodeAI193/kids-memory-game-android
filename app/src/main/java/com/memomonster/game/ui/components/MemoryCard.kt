@@ -31,6 +31,7 @@ import androidx.compose.ui.unit.dp
 import com.memomonster.game.R
 import com.memomonster.game.model.CUSTOM_MONSTER_ID
 import com.memomonster.game.model.Card as CardModel
+import com.memomonster.game.model.DeckType
 import com.memomonster.game.model.MonsterSpec
 import com.memomonster.game.ui.theme.CardBackAccent
 import com.memomonster.game.ui.theme.CardBackColor
@@ -59,6 +60,10 @@ fun MemoryCard(
     isSuspense: Boolean = false,
     // Sanfte Hilfe: Karte „zwinkert" (kleiner Puls), ohne sich umzudrehen.
     isHinted: Boolean = false,
+    // Kartenmotive dieser Partie (Monster, Zahlen oder Formen).
+    deck: DeckType = DeckType.MONSTERS,
+    // Fortlaufender Symbolindex des Motivs (Zahl bzw. Form) in diesem Deck.
+    symbolIndex: Int = 0,
 ) {
     // 0f = Rückseite, 180f = Vorderseite
     val rotation by animateFloatAsState(
@@ -176,7 +181,13 @@ fun MemoryCard(
                         .graphicsLayer { rotationY = 180f },
                     contentAlignment = Alignment.Center,
                 ) {
-                    CardFront(card = card, hideMonster = hideMonster, customSpec = customSpec)
+                    CardFront(
+                        card = card,
+                        hideMonster = hideMonster,
+                        customSpec = customSpec,
+                        deck = deck,
+                        symbolIndex = symbolIndex,
+                    )
                 }
             } else {
                 CardBack(theme = theme)
@@ -186,7 +197,13 @@ fun MemoryCard(
 }
 
 @Composable
-private fun CardFront(card: CardModel, hideMonster: Boolean, customSpec: MonsterSpec?) {
+private fun CardFront(
+    card: CardModel,
+    hideMonster: Boolean,
+    customSpec: MonsterSpec?,
+    deck: DeckType,
+    symbolIndex: Int,
+) {
     val glow = if (card.isMatched) MatchGlow else Color.White
     Box(
         modifier = Modifier
@@ -207,6 +224,20 @@ private fun CardFront(card: CardModel, hideMonster: Boolean, customSpec: Monster
         if (hideMonster && !card.isMatched) {
             // Klang-Modus: erst der Treffer enthüllt das Monster.
             NoteGlyph(modifier = Modifier.fillMaxSize().padding(20.dp), tint = MonsterPurple)
+        } else if (deck == DeckType.NUMBERS) {
+            // Zahlen-Deck: Ziffer und Punktemenge gehören zusammen.
+            NumberFace(
+                number = symbolIndex + 1,
+                variant = card.faceVariant,
+                modifier = Modifier.fillMaxSize().padding(10.dp),
+            )
+        } else if (deck == DeckType.SHAPES) {
+            // Formen-Deck: gefüllte Form und Umriss gehören zusammen.
+            ShapeFace(
+                shapeIndex = symbolIndex,
+                variant = card.faceVariant,
+                modifier = Modifier.fillMaxSize().padding(10.dp),
+            )
         } else {
             val spec = if (card.monsterId == CUSTOM_MONSTER_ID) {
                 customSpec ?: MonsterSpec.fromId(0)

@@ -6,6 +6,7 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.memomonster.game.model.DEFAULT_PLAYER_AVATARS
@@ -14,6 +15,7 @@ import com.memomonster.game.model.GameSettings
 import com.memomonster.game.model.GameStats
 import com.memomonster.game.model.Highscore
 import com.memomonster.game.model.MonsterSpec
+import com.memomonster.game.model.updateDayStreak
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
@@ -137,6 +139,68 @@ class GameRepository(context: Context) {
         }
     }
 
+    // --- Lieblingsmonster, Fundzähler, Sticker, Tagesaufgabe ------------------
+
+    private val favoriteKey = intPreferencesKey("favorite_monster")
+    private val stickersKey = stringSetPreferencesKey("stickers")
+    private val dailyDayKey = longPreferencesKey("daily_day")
+    private val dailyProgressKey = intPreferencesKey("daily_progress")
+
+    private fun findCountKey(monsterId: Int) = intPreferencesKey("finds_$monsterId")
+
+    /** Markiertes Lieblingsmonster; null, solange keines gewählt wurde. */
+    val favoriteMonsterFlow: Flow<Int?> = store.data.map { prefs ->
+        prefs[favoriteKey]?.takeIf { it >= 0 }
+    }
+
+    /** Setzt oder entfernt das Lieblingsmonster (nochmal tippen = abwählen). */
+    suspend fun toggleFavoriteMonster(monsterId: Int) {
+        store.edit { prefs ->
+            prefs[favoriteKey] = if (prefs[favoriteKey] == monsterId) -1 else monsterId
+        }
+    }
+
+    /** Wie oft jedes Monster bisher gefunden wurde. */
+    val findCountsFlow: Flow<Map<Int, Int>> = store.data.map { prefs ->
+        prefs.asMap()
+            .mapNotNull { (key, value) ->
+                val id = key.name.removePrefix("finds_").toIntOrNull()
+                if (key.name.startsWith("finds_") && id != null && value is Int) id to value else null
+            }
+            .toMap()
+    }
+
+    /** Zählt einen Fund (ein aufgelöstes Paar) für das jeweilige Monster. */
+    suspend fun recordMonsterFound(monsterId: Int) {
+        val key = findCountKey(monsterId)
+        store.edit { it[key] = (it[key] ?: 0) + 1 }
+    }
+
+    /** Bisher verdiente Sticker. */
+    val stickersFlow: Flow<Set<Int>> = store.data.map { prefs ->
+        (prefs[stickersKey] ?: emptySet()).mapNotNull { it.toIntOrNull() }.toSet()
+    }
+
+    /** Fortschritt der Tagesaufgabe des Tages [epochDay]. */
+    fun dailyProgressFlow(epochDay: Long): Flow<Int> = store.data.map { prefs ->
+        if (prefs[dailyDayKey] == epochDay) prefs[dailyProgressKey] ?: 0 else 0
+    }
+
+    /**
+     * Schreibt den Fortschritt der Tagesaufgabe fort und vergibt bei Abschluss
+     * den zugehörigen Sticker. Ein Tageswechsel setzt den Fortschritt zurück.
+     */
+    suspend fun updateDailyProgress(epochDay: Long, progress: Int, done: Boolean, stickerId: Int) {
+        store.edit { prefs ->
+            prefs[dailyDayKey] = epochDay
+            prefs[dailyProgressKey] = progress
+            if (done) {
+                val current = prefs[stickersKey] ?: emptySet()
+                prefs[stickersKey] = current + stickerId.toString()
+            }
+        }
+    }
+
     // --- Statistiken ---------------------------------------------------------
 
     private val gamesStartedKey = intPreferencesKey("stat_games_started")
@@ -144,9 +208,15 @@ class GameRepository(context: Context) {
     private val winsEasyKey = intPreferencesKey("stat_wins_easy")
     private val winsMediumKey = intPreferencesKey("stat_wins_medium")
     private val winsHardKey = intPreferencesKey("stat_wins_hard")
+    private val winsExpertKey = intPreferencesKey("stat_wins_expert")
     private val perfectWinsKey = intPreferencesKey("stat_perfect_wins")
     private val twoPlayerWinsKey = intPreferencesKey("stat_two_player_wins")
     private val fastestWinKey = intPreferencesKey("stat_fastest_win_seconds")
+    private val totalStarsKey = intPreferencesKey("stat_total_stars")
+    private val lastStarsKey = intPreferencesKey("stat_last_stars")
+    private val dayStreakKey = intPreferencesKey("stat_day_streak")
+    private val lastPlayedDayKey = longPreferencesKey("stat_last_played_day")
+    private val bestEndlessKey = intPreferencesKey("stat_best_endless")
 
     val statsFlow: Flow<GameStats> = store.data.map { prefs ->
         GameStats(
@@ -155,14 +225,36 @@ class GameRepository(context: Context) {
             winsEasy = prefs[winsEasyKey] ?: 0,
             winsMedium = prefs[winsMediumKey] ?: 0,
             winsHard = prefs[winsHardKey] ?: 0,
+            winsExpert = prefs[winsExpertKey] ?: 0,
             perfectWins = prefs[perfectWinsKey] ?: 0,
             twoPlayerWins = prefs[twoPlayerWinsKey] ?: 0,
             fastestWinSeconds = prefs[fastestWinKey] ?: 0,
+            totalStars = prefs[totalStarsKey] ?: 0,
+            lastGameStars = prefs[lastStarsKey] ?: 0,
+            dayStreak = prefs[dayStreakKey] ?: 0,
+            bestEndlessPairs = prefs[bestEndlessKey] ?: 0,
+            stickerCount = (prefs[stickersKey] ?: emptySet()).size,
         )
     }
 
-    suspend fun recordGameStarted() {
-        store.edit { it[gamesStartedKey] = (it[gamesStartedKey] ?: 0) + 1 }
+    /**
+     * Erfasst einen Spielstart und schreibt die Spieltage-Serie fort.
+     * [today] kommt als Kalendertag von außen, damit die Logik testbar bleibt.
+     */
+    suspend fun recordGameStarted(today: Long) {
+        store.edit { prefs ->
+            prefs[gamesStartedKey] = (prefs[gamesStartedKey] ?: 0) + 1
+            val last = prefs[lastPlayedDayKey] ?: -1L
+            prefs[dayStreakKey] = updateDayStreak(last, today, prefs[dayStreakKey] ?: 0)
+            prefs[lastPlayedDayKey] = today
+        }
+    }
+
+    /** Endlos-Modus: Bestwert der gefundenen Paare festhalten. */
+    suspend fun submitEndlessResult(pairs: Int) {
+        store.edit { prefs ->
+            if (pairs > (prefs[bestEndlessKey] ?: 0)) prefs[bestEndlessKey] = pairs
+        }
     }
 
     /**
@@ -184,9 +276,24 @@ class GameRepository(context: Context) {
             prefs.remove(winsEasyKey)
             prefs.remove(winsMediumKey)
             prefs.remove(winsHardKey)
+            prefs.remove(winsExpertKey)
             prefs.remove(perfectWinsKey)
             prefs.remove(twoPlayerWinsKey)
             prefs.remove(fastestWinKey)
+            prefs.remove(totalStarsKey)
+            prefs.remove(lastStarsKey)
+            prefs.remove(dayStreakKey)
+            prefs.remove(lastPlayedDayKey)
+            prefs.remove(bestEndlessKey)
+            prefs.remove(stickersKey)
+            prefs.remove(dailyDayKey)
+            prefs.remove(dailyProgressKey)
+            prefs.remove(favoriteKey)
+            // Fundzähler aller Monster (inklusive eigenem Monster).
+            prefs.asMap().keys
+                .map { it.name }
+                .filter { it.startsWith("finds_") }
+                .forEach { prefs.remove(intPreferencesKey(it)) }
         }
     }
 
@@ -198,6 +305,7 @@ class GameRepository(context: Context) {
                 Difficulty.EASY -> winsEasyKey
                 Difficulty.MEDIUM -> winsMediumKey
                 Difficulty.HARD -> winsHardKey
+                Difficulty.EXPERT -> winsExpertKey
             }
             prefs[diffKey] = (prefs[diffKey] ?: 0) + 1
             if (playerCount == 2) {
@@ -207,6 +315,9 @@ class GameRepository(context: Context) {
                 if (stars >= 3) {
                     prefs[perfectWinsKey] = (prefs[perfectWinsKey] ?: 0) + 1
                 }
+                // Sternenkonto: alle je erspielten Sterne summieren sich.
+                prefs[totalStarsKey] = (prefs[totalStarsKey] ?: 0) + stars
+                prefs[lastStarsKey] = stars
                 val fastest = prefs[fastestWinKey] ?: 0
                 if (seconds > 0 && (fastest == 0 || seconds < fastest)) {
                     prefs[fastestWinKey] = seconds

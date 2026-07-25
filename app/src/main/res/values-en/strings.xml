@@ -71,4 +71,18 @@
     <string name="cd_choose_avatar">Change player %1$d character</string>
     <string name="cd_parade">Parade of monsters</string>
     <string name="cd_sleep_hint">A sleepy monster suggests a break. Tap to close.</string>
+    <string name="cd_difficulty_expert">Expert: thirty cards</string>
+    <string name="cd_mode_endless">Endless mode: matched pairs are replaced</string>
+    <string name="cd_deck_monsters">Card motif: monsters</string>
+    <string name="cd_deck_numbers">Card motif: numbers and dots</string>
+    <string name="cd_deck_shapes">Card motif: shapes</string>
+    <string name="cd_coop_on">Play together</string>
+    <string name="cd_coop_off">Play against each other</string>
+    <string name="cd_coop_result">Found %1$d pairs together</string>
+    <string name="cd_endless_pairs">Endless: %1$d pairs found</string>
+    <string name="cd_streak">Streak: %1$d matches in a row</string>
+    <string name="cd_pair_progress">%1$d of %2$d pairs found</string>
+    <string name="cd_joker_wirbel">Swirl: shuffle face-down cards, %1$d left</string>
+    <string name="cd_total_stars">Star account: %1$d stars</string>
+    <string name="cd_daily_task">Daily task: find this monster %1$d times, %2$d done</string>
 </resources>

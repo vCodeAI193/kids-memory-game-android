@@ -71,4 +71,18 @@
     <string name="cd_choose_avatar">Spielfigur von Spieler %1$d wechseln</string>
     <string name="cd_parade">Parade der Monster</string>
     <string name="cd_sleep_hint">Müdes Monster schlägt eine Pause vor. Zum Schließen tippen.</string>
+    <string name="cd_difficulty_expert">Profi: dreißig Karten</string>
+    <string name="cd_mode_endless">Endlos-Modus: gefundene Paare werden ersetzt</string>
+    <string name="cd_deck_monsters">Kartenmotiv: Monster</string>
+    <string name="cd_deck_numbers">Kartenmotiv: Zahlen und Punkte</string>
+    <string name="cd_deck_shapes">Kartenmotiv: Formen</string>
+    <string name="cd_coop_on">Gemeinsam spielen</string>
+    <string name="cd_coop_off">Gegeneinander spielen</string>
+    <string name="cd_coop_result">Gemeinsam %1$d Paare gefunden</string>
+    <string name="cd_endless_pairs">Endlos: %1$d Paare gefunden</string>
+    <string name="cd_streak">Serie: %1$d Treffer in Folge</string>
+    <string name="cd_pair_progress">%1$d von %2$d Paaren gefunden</string>
+    <string name="cd_joker_wirbel">Wirbel: verdeckte Karten mischen, %1$d übrig</string>
+    <string name="cd_total_stars">Sternenkonto: %1$d Sterne</string>
+    <string name="cd_daily_task">Tagesaufgabe: dieses Monster %1$d Mal finden, %2$d geschafft</string>
 </resources>

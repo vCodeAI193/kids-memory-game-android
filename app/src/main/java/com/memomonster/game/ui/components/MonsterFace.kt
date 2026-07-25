@@ -14,6 +14,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.scale
+import com.memomonster.game.model.ACCESSORY_CROWN
+import com.memomonster.game.model.ACCESSORY_GLASSES
+import com.memomonster.game.model.ACCESSORY_HAT
+import com.memomonster.game.model.ACCESSORY_NONE
 import com.memomonster.game.model.MonsterSpec
 import com.memomonster.game.ui.theme.MonsterColors
 import kotlin.math.min
@@ -32,12 +36,14 @@ fun MonsterFace(
     modifier: Modifier = Modifier,
     blinking: Boolean = false,
     sleeping: Boolean = false,
+    accessory: Int = ACCESSORY_NONE,
 ) {
     MonsterFace(
         spec = MonsterSpec.fromId(monsterId),
         modifier = modifier,
         blinking = blinking,
         sleeping = sleeping,
+        accessory = accessory,
     )
 }
 
@@ -48,6 +54,7 @@ fun MonsterFace(
     modifier: Modifier = Modifier,
     blinking: Boolean = false,
     sleeping: Boolean = false,
+    accessory: Int = ACCESSORY_NONE,
 ) {
     val color = MonsterColors[spec.colorIndex.mod(MonsterColors.size)]
 
@@ -87,6 +94,7 @@ fun MonsterFace(
             eyeCount = spec.eyeCount.coerceIn(2, 3),
             bodyShape = spec.bodyShape.mod(3),
             eyeOpenness = eyeOpenness,
+            accessory = accessory,
         )
     }
 }
@@ -97,6 +105,7 @@ private fun DrawScope.drawMonster(
     eyeCount: Int,
     bodyShape: Int,
     eyeOpenness: Float = 1f,
+    accessory: Int = ACCESSORY_NONE,
 ) {
     val s = min(size.width, size.height)
     val cx = size.width / 2f
@@ -209,6 +218,77 @@ private fun DrawScope.drawMonster(
     // Wangen
     drawCircle(Color(0x33FF5252), radius = s * 0.05f, center = Offset(cx - bodyW * 0.30f, mouthY))
     drawCircle(Color(0x33FF5252), radius = s * 0.05f, center = Offset(cx + bodyW * 0.30f, mouthY))
+
+    // Verdientes Accessoire (Brille, Hut, Krone) ganz zum Schluss darüber.
+    drawAccessory(accessory, cx, cy, s, bodyW, bodyH, eyeY, eyeSpread, eyeCount)
+}
+
+/**
+ * Zeichnet das durch häufiges Finden verdiente Accessoire: Brille auf den
+ * Augen, Hut oder Krone über dem Kopf.
+ */
+private fun DrawScope.drawAccessory(
+    accessory: Int,
+    cx: Float,
+    cy: Float,
+    s: Float,
+    bodyW: Float,
+    bodyH: Float,
+    eyeY: Float,
+    eyeSpread: Float,
+    eyeCount: Int,
+) {
+    val bodyTop = cy - bodyH / 2f
+    when (accessory) {
+        ACCESSORY_GLASSES -> {
+            val frame = Color(0xCC263238)
+            val r = s * 0.11f
+            val stroke = androidx.compose.ui.graphics.drawscope.Stroke(width = s * 0.022f)
+            val spread = if (eyeCount == 3) eyeSpread else eyeSpread * 0.7f
+            drawCircle(frame, radius = r, center = Offset(cx - spread, eyeY), style = stroke)
+            drawCircle(frame, radius = r, center = Offset(cx + spread, eyeY), style = stroke)
+            drawLine(
+                color = frame,
+                start = Offset(cx - spread + r, eyeY),
+                end = Offset(cx + spread - r, eyeY),
+                strokeWidth = s * 0.022f,
+            )
+        }
+        ACCESSORY_HAT -> {
+            val hat = Color(0xFF3949AB)
+            // Krempe und Zylinder
+            drawRoundRect(
+                color = hat,
+                topLeft = Offset(cx - bodyW * 0.42f, bodyTop - s * 0.04f),
+                size = Size(bodyW * 0.84f, s * 0.05f),
+                cornerRadius = androidx.compose.ui.geometry.CornerRadius(s * 0.025f, s * 0.025f),
+            )
+            drawRoundRect(
+                color = hat,
+                topLeft = Offset(cx - bodyW * 0.24f, bodyTop - s * 0.20f),
+                size = Size(bodyW * 0.48f, s * 0.17f),
+                cornerRadius = androidx.compose.ui.geometry.CornerRadius(s * 0.02f, s * 0.02f),
+            )
+        }
+        ACCESSORY_CROWN -> {
+            val gold = Color(0xFFFFC107)
+            val baseY = bodyTop - s * 0.03f
+            val topY = bodyTop - s * 0.20f
+            val left = cx - bodyW * 0.30f
+            val right = cx + bodyW * 0.30f
+            val crown = Path().apply {
+                moveTo(left, baseY)
+                lineTo(left, topY + s * 0.06f)
+                lineTo(left + (right - left) * 0.25f, topY + s * 0.13f)
+                lineTo(cx, topY)
+                lineTo(right - (right - left) * 0.25f, topY + s * 0.13f)
+                lineTo(right, topY + s * 0.06f)
+                lineTo(right, baseY)
+                close()
+            }
+            drawPath(crown, gold)
+        }
+    }
 }
 
 private fun DrawScope.drawRoundBody(
