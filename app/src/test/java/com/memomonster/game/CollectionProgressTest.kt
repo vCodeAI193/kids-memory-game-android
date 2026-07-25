@@ -44,9 +44,22 @@ class CollectionProgressTest {
 
     @Test
     fun `tagesaufgabe wechselt von tag zu tag`() {
-        // Über zwei Wochen darf nicht dauerhaft dieselbe Aufgabe stehen.
         val tasks = (0L..13L).map { dailyTaskFor(it, totalMonsters) }
+        // Über zwei Wochen wechseln sowohl Monster als auch geforderte Anzahl.
         assertTrue(tasks.map { it.monsterId }.distinct().size > 1)
+        assertEquals(
+            "die Anzahl muss alle drei Stufen nutzen",
+            setOf(2, 3, 4),
+            tasks.map { it.targetCount }.toSet(),
+        )
+        assertTrue(tasks.map { it.stickerId }.distinct().size > 1)
+    }
+
+    @Test
+    fun `jedes monster kommt als tagesaufgabe an die reihe`() {
+        // Innerhalb von 16 Tagen soll jedes Monster einmal gefragt sein.
+        val monsters = (0L until totalMonsters.toLong()).map { dailyTaskFor(it, totalMonsters).monsterId }
+        assertEquals((0 until totalMonsters).toSet(), monsters.toSet())
     }
 
     @Test

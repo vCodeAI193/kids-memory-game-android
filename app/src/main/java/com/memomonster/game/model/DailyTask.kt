@@ -24,10 +24,11 @@ data class DailyTask(
  */
 fun dailyTaskFor(epochDay: Long, totalMonsters: Int): DailyTask {
     val safeTotal = totalMonsters.coerceAtLeast(1)
-    // Zwei teilerfremde Faktoren sorgen dafür, dass Monster und Anzahl nicht
-    // im Gleichschritt wandern (sonst käme jede Woche dieselbe Kombination).
+    // Der Faktor 7 ist zu 16 teilerfremd, also kommt jedes Monster gleich oft
+    // an die Reihe. Die Anzahl läuft mit einer anderen Periode (3), damit sich
+    // Monster und Anzahl nicht im Gleichschritt wiederholen.
     val monsterId = (epochDay * 7).mod(safeTotal.toLong()).toInt()
-    val targetCount = 2 + (epochDay * 3).mod(3L).toInt()
+    val targetCount = 2 + (epochDay + 1).mod(3L).toInt()
     val stickerId = epochDay.mod(STICKER_COUNT.toLong()).toInt()
     return DailyTask(monsterId = monsterId, targetCount = targetCount, stickerId = stickerId)
 }
