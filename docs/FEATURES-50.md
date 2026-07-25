@@ -111,7 +111,7 @@ Datensammlung · Spielstand übersteht Rotation und Prozess-Tod.
 | 47 | ✅ | Sammel-Tests | Fundzähler, Accessoire-Schwellen, Sticker-Vergabe, Tagesaufgabe (deterministisch), Spieltage-Serie, Sternenkonto. |
 | 48 | ✅ | Erfolgs-Tests | Alle 16 Erfolge: gesperrt bei zu geringen Werten, frei genau ab der Schwelle. |
 | 49 | ✅ | Zustands-Tests | Save-/Restore-Rundlauf über den reinen Codec inklusive aller neuen Felder und defekter Eingaben. |
-| 50 | 🔨 | Grüner CI-Lauf | `./gradlew build` läuft in GitHub Actions ohne Fehler; Testberichte werden bei Fehlern hochgeladen. |
+| 50 | ✅ | Grüner CI-Lauf | `./gradlew build` läuft in GitHub Actions ohne Fehler; Testberichte werden bei Fehlern hochgeladen. |
 
 ---
 
@@ -122,6 +122,29 @@ Ergebnis des zugehörigen CI-Laufs (nur echte, tatsächlich beobachtete Läufe).
 
 | Batch | Umgesetzte Punkte | CI-Ergebnis |
 |-------|-------------------|-------------|
-| 1 | 1–11 sowie Teile von 31 | grün (Lauf #9) |
-| 2 | 12–19, 22, 42 und Tests 44–47, 49 | grün (Lauf #11) |
-| 3+4 | 20–21, 23–41, 43, Tests 48 | folgt |
+| 1 | 1–11 sowie Teile von 31 | grün (Lauf #9, `b5d0821`) |
+| 2 | 12–19, 22, 42 und Tests 44–47, 49 | grün (Lauf #11, `1cf6681`) |
+| 3+4 | 20–21, 23–41, 43 und Test 48 | grün (Lauf #13, `93b881a`) |
+| Feinschliff | Hoher Kontrast auf Kacheln, README, Architektur | grün (Lauf #14, `e5604bb`) |
+| Korrektur 1 | Lern-Decks auf Klassik begrenzt (Symbolzuordnung) | grün (Lauf #16, `79ba9f0`) |
+| Korrektur 2 | `effectiveDeckFor` als reine Funktion samt Test | grün (Lauf #18, `4402391`) |
+| Korrektur 3 | Tagesaufgabe: Anzahl variiert wieder (2/3/4) | grün (Lauf #20, `e4c5bb6`) |
+
+**Abnahme:** Alle 50 Punkte stehen auf ✅. Der Workflow `build.yml` führt
+`./gradlew build` aus – Debug- und Release-Build (mit R8) sowie alle
+JVM-Unit-Tests – und ist auf dem Kopf-Commit `e4c5bb6` grün durchgelaufen
+(Lauf #20, Schritt „Build and run unit tests": success).
+
+### Testumfang
+
+| Testklasse | Prüft |
+|------------|-------|
+| `GameLogicTest` | Deck-Invarianten, Vorschau-Zustand, Querformat |
+| `DifficultyTest` | Rastergrößen und Sterne-Schwellen aller Grade |
+| `DeckAndModeTest` | Profi-Raster, Darstellungsvarianten, Lieblingsmonster, Symbolindizes, Endlos-Ersetzung, Mischen, Wirbel, adaptive Vorschau, Deck-Regel |
+| `GameModeTest` | Suchziel-Wahl, Joker-Vergabe, eigenes Monster im Deck |
+| `CollectionProgressTest` | Tagesaufgabe, Sticker, Spieltage-Serie, Accessoire-Schwellen |
+| `AchievementTest` / `AchievementExtraTest` | alle 16 Erfolge inkl. Grenzwerte |
+| `GameStateCodecTest` | Save-/Restore-Rundlauf, transiente Felder, defekte Daten |
+| `FeelAndFamilyTest` | sanfte Hilfe, Spielfiguren-Wahl |
+| `HighscoreTest` / `MonsterSpecTest` | Bestwert-Vergleich, Eindeutigkeit der 16 Monster |
