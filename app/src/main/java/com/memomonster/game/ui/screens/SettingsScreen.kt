@@ -13,7 +13,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
@@ -35,7 +37,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -73,11 +77,14 @@ fun SettingsScreen(
     onResetProgress: () -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
+    onToggleSleepReminder: () -> Unit = {},
+    onToggleTableMode: () -> Unit = {},
 ) {
     var showResetDialog by remember { mutableStateOf(false) }
     Column(
         modifier = modifier
             .fillMaxSize()
+            .verticalScroll(rememberScrollState())
             .padding(24.dp),
     ) {
         // Kopfzeile mit Zurück-Button.
@@ -123,6 +130,26 @@ fun SettingsScreen(
             onToggle = onToggleHaptics,
         ) { VibrationIcon() }
 
+        Spacer(Modifier.size(16.dp))
+
+        // Tisch-Modus: Anzeige des zweiten Spielers steht auf dem Kopf.
+        SettingRow(
+            label = stringResource(R.string.setting_table_mode),
+            iconColor = MonsterColors[4],
+            checked = settings.tableModeEnabled,
+            onToggle = onToggleTableMode,
+        ) { TableModeIcon() }
+
+        Spacer(Modifier.size(16.dp))
+
+        // Schlafenszeit-Erinnerung (Opt-in für Eltern).
+        SettingRow(
+            label = stringResource(R.string.setting_sleep),
+            iconColor = MonsterColors[6],
+            checked = settings.sleepReminderEnabled,
+            onToggle = onToggleSleepReminder,
+        ) { MoonIcon() }
+
         Spacer(Modifier.size(24.dp))
 
         // Kartenrücken-Theme: Mini-Vorschauen, gesperrte grau mit Siegzahl.
@@ -145,7 +172,7 @@ fun SettingsScreen(
             }
         }
 
-        Spacer(Modifier.weight(1f))
+        Spacer(Modifier.size(32.dp))
 
         // Eltern-Funktion: gesamten Spielfortschritt zurücksetzen.
         Box(
@@ -206,14 +233,17 @@ private fun ThemePreview(
         modifier = Modifier
             // Mindestens 48 dp Klickfläche für gute Bedienbarkeit.
             .clip(RoundedCornerShape(14.dp))
-            .clickable(enabled = isUnlocked) { onSelect() }
+            .clickable(enabled = isUnlocked, role = Role.RadioButton) { onSelect() }
             .border(
                 width = if (isSelected) 4.dp else 1.dp,
                 color = if (isSelected) AccentAction else Color(0x22000000),
                 shape = RoundedCornerShape(14.dp),
             )
             .padding(8.dp)
-            .semantics { contentDescription = desc },
+            .semantics {
+                contentDescription = desc
+                selected = isSelected
+            },
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         val previewModifier = if (isUnlocked) Modifier else Modifier.grayscale().alpha(0.4f)
@@ -333,6 +363,40 @@ private fun MusicIcon() {
         // Notenköpfe
         drawCircle(Color.White, radius = w * 0.13f, center = Offset(w * 0.3f, h * 0.75f))
         drawCircle(Color.White, radius = w * 0.13f, center = Offset(w * 0.7f, h * 0.65f))
+    }
+}
+
+@Composable
+private fun MoonIcon() {
+    Canvas(modifier = Modifier.size(24.dp)) {
+        val w = size.width
+        val h = size.height
+        // Mondsichel als geschlossener Pfad aus zwei Bögen – ohne Ausstanzen,
+        // damit das Icon auf jedem Untergrund funktioniert.
+        val crescent = Path().apply {
+            moveTo(w * 0.68f, h * 0.12f)
+            cubicTo(w * 0.30f, h * 0.20f, w * 0.30f, h * 0.80f, w * 0.68f, h * 0.88f)
+            cubicTo(w * 0.42f, h * 0.72f, w * 0.42f, h * 0.28f, w * 0.68f, h * 0.12f)
+            close()
+        }
+        drawPath(crescent, Color.White)
+    }
+}
+
+@Composable
+private fun TableModeIcon() {
+    Canvas(modifier = Modifier.size(24.dp)) {
+        val w = size.width
+        val h = size.height
+        // Zwei Köpfe, die sich gegenübersitzen, dazwischen der Tisch.
+        drawCircle(Color.White, radius = w * 0.13f, center = Offset(w * 0.2f, h * 0.3f))
+        drawCircle(Color.White, radius = w * 0.13f, center = Offset(w * 0.8f, h * 0.7f))
+        drawRoundRect(
+            color = Color.White,
+            topLeft = Offset(w * 0.25f, h * 0.44f),
+            size = Size(w * 0.5f, h * 0.12f),
+            cornerRadius = androidx.compose.ui.geometry.CornerRadius(w * 0.06f, w * 0.06f),
+        )
     }
 }
 

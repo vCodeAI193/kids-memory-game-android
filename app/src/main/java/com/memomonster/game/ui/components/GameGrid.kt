@@ -38,6 +38,8 @@ fun GameGrid(
     hideMonsters: Boolean = false,
     isPeeking: Boolean = false,
     customSpec: MonsterSpec? = null,
+    suspenseIds: Set<Int> = emptySet(),
+    hintId: Int? = null,
 ) {
     val isExpanded = windowSizeClass.widthSizeClass != WindowWidthSizeClass.Compact
 
@@ -76,6 +78,8 @@ fun GameGrid(
                     hideMonster = hideMonsters,
                     isPeeking = isPeeking,
                     customSpec = customSpec,
+                    isSuspense = card.id in suspenseIds,
+                    isHinted = card.id == hintId,
                 )
             }
         }

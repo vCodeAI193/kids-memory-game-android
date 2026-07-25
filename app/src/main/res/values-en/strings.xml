@@ -62,4 +62,13 @@
     <string name="cd_editor_open">Open monster workshop</string>
     <string name="cd_editor_save">Save monster</string>
     <string name="cd_custom_monster">Your own monster</string>
+    <string name="setting_sleep">Bedtime reminder</string>
+    <string name="setting_table_mode">Tabletop mode (facing each other)</string>
+    <string name="cd_poke_monster">Poke the monster</string>
+    <string name="cd_difficulty_easy">Easy: twelve cards</string>
+    <string name="cd_difficulty_medium">Medium: sixteen cards</string>
+    <string name="cd_difficulty_hard">Hard: twenty cards</string>
+    <string name="cd_choose_avatar">Change player %1$d character</string>
+    <string name="cd_parade">Parade of monsters</string>
+    <string name="cd_sleep_hint">A sleepy monster suggests a break. Tap to close.</string>
 </resources>

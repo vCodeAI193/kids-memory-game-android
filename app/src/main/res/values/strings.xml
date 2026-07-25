@@ -62,4 +62,13 @@
     <string name="cd_editor_open">Monster-Werkstatt öffnen</string>
     <string name="cd_editor_save">Monster speichern</string>
     <string name="cd_custom_monster">Dein eigenes Monster</string>
+    <string name="setting_sleep">Schlafenszeit-Erinnerung</string>
+    <string name="setting_table_mode">Tisch-Modus (gegenüber sitzen)</string>
+    <string name="cd_poke_monster">Monster anstupsen</string>
+    <string name="cd_difficulty_easy">Leicht: zwölf Karten</string>
+    <string name="cd_difficulty_medium">Mittel: sechzehn Karten</string>
+    <string name="cd_difficulty_hard">Schwer: zwanzig Karten</string>
+    <string name="cd_choose_avatar">Spielfigur von Spieler %1$d wechseln</string>
+    <string name="cd_parade">Parade der Monster</string>
+    <string name="cd_sleep_hint">Müdes Monster schlägt eine Pause vor. Zum Schließen tippen.</string>
 </resources>

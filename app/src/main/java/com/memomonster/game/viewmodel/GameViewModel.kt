@@ -13,6 +13,7 @@ import com.memomonster.game.data.GameRepository
 import com.memomonster.game.feedback.HapticManager
 import com.memomonster.game.model.CUSTOM_MONSTER_ID
 import com.memomonster.game.model.Card
+import com.memomonster.game.model.DEFAULT_PLAYER_AVATARS
 import com.memomonster.game.model.Difficulty
 import com.memomonster.game.model.GameMode
 import com.memomonster.game.model.GameSettings
@@ -22,7 +23,9 @@ import com.memomonster.game.model.Highscore
 import com.memomonster.game.model.MonsterSpec
 import com.memomonster.game.model.buildShuffledCards
 import com.memomonster.game.model.jokerChargesAfterMatch
+import com.memomonster.game.model.nextAvatarId
 import com.memomonster.game.model.pickNextSearchTarget
+import com.memomonster.game.model.shouldOfferHint
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -72,6 +75,10 @@ class GameViewModel(
     var customSpec by mutableStateOf<MonsterSpec?>(null)
         private set
 
+    // Gewählte Spieler-Monster für das Spiel zu zweit.
+    var playerAvatars by mutableStateOf(DEFAULT_PLAYER_AVATARS)
+        private set
+
     // Vorbelegt mit true, damit das Tutorial nicht kurz aufblitzt,
     // bevor der persistierte Wert geladen ist.
     private var tutorialSeen by mutableStateOf(true)
@@ -93,9 +100,23 @@ class GameViewModel(
     private var busy = false
     private var appInForeground = true
 
+    // Fehlversuche in Folge (für die sanfte Hilfe im Leicht-Modus).
+    private var consecutiveMisses = 0
+
+    // Gewonnene Partien in dieser Sitzung (für die Schlafenszeit-Erinnerung).
+    private var sessionWins = 0
+
+    // Beim allerersten App-Start direkt ins Spiel springen (nur einmal prüfen).
+    private var autoStartChecked = false
+
+    // Schlafenszeit-Hinweis auf dem Gewinnbildschirm anzeigen?
+    var showSleepHint by mutableStateOf(false)
+        private set
+
     private var evaluationJob: Job? = null
     private var previewJob: Job? = null
     private var timerJob: Job? = null
+    private var hintJob: Job? = null
 
     init {
         restoreFromHandle()
@@ -116,8 +137,22 @@ class GameViewModel(
         viewModelScope.launch { repository.unlockedMonstersFlow.collect { unlockedMonsters = it } }
         viewModelScope.launch { repository.statsFlow.collect { stats = it } }
         viewModelScope.launch { repository.selectedThemeFlow.collect { selectedTheme = it } }
-        viewModelScope.launch { repository.tutorialSeenFlow.collect { tutorialSeen = it } }
+        viewModelScope.launch {
+            repository.tutorialSeenFlow.collect { seen ->
+                tutorialSeen = seen
+                // Allererster App-Start: direkt ein leichtes Spiel beginnen
+                // (das Tutorial-Overlay erscheint dort ohnehin). Kein Kind
+                // sollte zuerst vor einem Auswahl-Bildschirm stehen.
+                if (!autoStartChecked) {
+                    autoStartChecked = true
+                    if (!seen && screen == Screen.START && state.cards.isEmpty()) {
+                        startGame(Difficulty.EASY, playerCount = 1, mode = GameMode.CLASSIC)
+                    }
+                }
+            }
+        }
         viewModelScope.launch { repository.customMonsterFlow.collect { customSpec = it } }
+        viewModelScope.launch { repository.playerAvatarsFlow.collect { playerAvatars = it } }
     }
 
     // --- Zustands-/Navigations-Helfer (persistieren in den SavedStateHandle) --
@@ -174,6 +209,8 @@ class GameViewModel(
         cancelJobs()
         firstFlippedId = null
         busy = false
+        consecutiveMisses = 0
+        showSleepHint = false
 
         val withPreview = mode != GameMode.SOUND
         val cards = buildShuffledCards(
@@ -191,6 +228,7 @@ class GameViewModel(
                 isPreviewing = withPreview,
                 playerCount = playerCount.coerceIn(1, 2),
                 mode = mode,
+                playerAvatars = playerAvatars,
             )
         )
 
@@ -260,10 +298,29 @@ class GameViewModel(
         val first = firstFlippedId
         if (first == null) {
             firstFlippedId = cardId
+            maybeOfferHint(card)
         } else {
             updateState(state.copy(moves = state.moves + 1))
             evaluatePair(first, cardId)
             firstFlippedId = null
+        }
+    }
+
+    /**
+     * Sanfte Hilfe: Nach mehreren Fehlversuchen in Folge „zwinkert" die
+     * Partnerkarte der gerade aufgedeckten Karte kurz – ohne sich umzudrehen.
+     */
+    private fun maybeOfferHint(flipped: Card) {
+        if (!shouldOfferHint(consecutiveMisses, state.mode, state.difficulty, state.playerCount)) return
+        val partner = state.cards.firstOrNull {
+            it.monsterId == flipped.monsterId && it.id != flipped.id && !it.isMatched
+        } ?: return
+
+        hintJob?.cancel()
+        hintJob = viewModelScope.launch {
+            updateState(state.copy(hintId = partner.id))
+            delay(900)
+            updateState(state.copy(hintId = null))
         }
     }
 
@@ -326,21 +383,32 @@ class GameViewModel(
     }
 
     private fun evaluatePair(firstId: Int, secondId: Int) {
-        val first = state.cards.first { it.id == firstId }
-        val second = state.cards.first { it.id == secondId }
+        // Spannungsmoment: beide Karten zoomen kurz heran, ein Wimpernschlag
+        // Stille – erst dann fällt die Entscheidung.
+        busy = true
+        updateState(state.copy(suspenseIds = setOf(firstId, secondId)))
 
-        if (first.monsterId == second.monsterId) {
-            val next = stateAfterPairFound(state, first.monsterId, countStreak = true)
-            updateState(next)
-            playMatchFeedback(next.streak)
-            checkWin()
-        } else {
-            // Fehlversuch: wackeln, sanfter Ton, Serie zurücksetzen,
-            // dann zurückdrehen und ggf. Spieler wechseln.
-            busy = true
-            soundManager.playFail()
-            updateState(state.copy(streak = 0, shakingIds = setOf(firstId, secondId)))
-            evaluationJob = viewModelScope.launch {
+        evaluationJob = viewModelScope.launch {
+            delay(450)
+            updateState(state.copy(suspenseIds = emptySet()))
+
+            val first = state.cards.first { it.id == firstId }
+            val second = state.cards.first { it.id == secondId }
+
+            if (first.monsterId == second.monsterId) {
+                consecutiveMisses = 0
+                val next = stateAfterPairFound(state, first.monsterId, countStreak = true)
+                updateState(next)
+                playMatchFeedback(next.streak)
+                playTwinDuet(first.monsterId)
+                busy = false
+                checkWin()
+            } else {
+                // Fehlversuch: wackeln, sanfter Ton, Serie zurücksetzen,
+                // dann zurückdrehen und ggf. Spieler wechseln.
+                consecutiveMisses++
+                soundManager.playFail()
+                updateState(state.copy(streak = 0, shakingIds = setOf(firstId, secondId)))
                 delay(400)
                 updateState(state.copy(shakingIds = emptySet()))
                 delay(500)
@@ -351,6 +419,16 @@ class GameViewModel(
                 }
                 busy = false
             }
+        }
+    }
+
+    /** Die wiedervereinten Zwillinge „singen" ein kurzes Zwei-Ton-Duett. */
+    private fun playTwinDuet(monsterId: Int) {
+        viewModelScope.launch {
+            delay(250)
+            soundManager.playVoice(voiceIdFor(monsterId))
+            delay(280)
+            soundManager.playVoice(voiceIdFor(monsterId), rateShift = 0.12f)
         }
     }
 
@@ -411,6 +489,13 @@ class GameViewModel(
 
         soundManager.playWin()
 
+        // Schlafenszeit-Erinnerung (Opt-in): nach jeder fünften Partie der
+        // Sitzung schlägt ein müdes Monster eine Pause vor.
+        sessionWins++
+        if (settings.sleepReminderEnabled && sessionWins % 5 == 0) {
+            showSleepHint = true
+        }
+
         viewModelScope.launch {
             repository.unlockMonsters(gameMonsters)
             if (s.playerCount == 1) {
@@ -439,7 +524,38 @@ class GameViewModel(
     fun toggleSound() = viewModelScope.launch { repository.setSoundEnabled(!settings.soundEnabled) }
     fun toggleMusic() = viewModelScope.launch { repository.setMusicEnabled(!settings.musicEnabled) }
     fun toggleHaptics() = viewModelScope.launch { repository.setHapticsEnabled(!settings.hapticsEnabled) }
+    fun toggleSleepReminder() =
+        viewModelScope.launch { repository.setSleepReminderEnabled(!settings.sleepReminderEnabled) }
+    fun toggleTableMode() =
+        viewModelScope.launch { repository.setTableModeEnabled(!settings.tableModeEnabled) }
     fun selectCardTheme(theme: Int) = viewModelScope.launch { repository.setCardTheme(theme) }
+
+    /**
+     * Spieler-Avatar weiterschalten: Tippen wechselt zum nächsten Monster,
+     * das der andere Spieler nicht schon gewählt hat – und stellt sich vor.
+     */
+    fun cyclePlayerAvatar(playerIndex: Int) {
+        val next = nextAvatarId(
+            current = playerAvatars.getOrElse(playerIndex) { 0 },
+            taken = playerAvatars.getOrElse(1 - playerIndex) { -1 },
+            totalMonsters = totalMonsters,
+        )
+        soundManager.playVoice(next)
+        viewModelScope.launch { repository.setPlayerAvatar(playerIndex, next) }
+    }
+
+    /** Schlafenszeit-Hinweis wegtippen. */
+    fun dismissSleepHint() {
+        showSleepHint = false
+    }
+
+    /**
+     * Spielzeug-Moment: Ein angestupstes Monster (StartScreen, Album) quietscht
+     * mit seiner eigenen Stimme.
+     */
+    fun pokeMonster(monsterId: Int) {
+        soundManager.playVoice(voiceIdFor(monsterId))
+    }
 
     /** Eltern-Funktion: setzt Bestwerte, Statistiken, Album und Theme zurück. */
     fun resetProgress() = viewModelScope.launch { repository.resetProgress() }
@@ -464,6 +580,7 @@ class GameViewModel(
         evaluationJob?.cancel()
         previewJob?.cancel()
         timerJob?.cancel()
+        hintJob?.cancel()
     }
 
     override fun onCleared() {

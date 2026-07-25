@@ -55,6 +55,10 @@ fun MemoryCard(
     isPeeking: Boolean = false,
     // Aussehen des selbst gestalteten Monsters (für CUSTOM_MONSTER_ID).
     customSpec: MonsterSpec? = null,
+    // Spannungsmoment: Karte zoomt kurz heran, bevor die Entscheidung fällt.
+    isSuspense: Boolean = false,
+    // Sanfte Hilfe: Karte „zwinkert" (kleiner Puls), ohne sich umzudrehen.
+    isHinted: Boolean = false,
 ) {
     // 0f = Rückseite, 180f = Vorderseite
     val rotation by animateFloatAsState(
@@ -63,12 +67,37 @@ fun MemoryCard(
         label = "cardFlip",
     )
 
-    // Treffer lässt die Karte kurz größer wirken.
+    // Treffer lässt die Karte kurz größer wirken; im Spannungsmoment
+    // zoomen beide Karten leicht heran.
     val matchScale by animateFloatAsState(
-        targetValue = if (card.isMatched) 1.06f else 1f,
+        targetValue = when {
+            isSuspense -> 1.1f
+            card.isMatched -> 1.06f
+            else -> 1f
+        },
         animationSpec = tween(durationMillis = 300),
         label = "matchScale",
     )
+
+    // Hilfe-Zwinkern: zwei kleine Pulse.
+    val hint = remember { Animatable(1f) }
+    LaunchedEffect(isHinted) {
+        if (isHinted) {
+            hint.animateTo(
+                targetValue = 1f,
+                animationSpec = keyframes {
+                    durationMillis = 800
+                    1f at 0
+                    1.1f at 150
+                    1f at 300
+                    1.08f at 450
+                    1f at 600
+                },
+            )
+        } else {
+            hint.snapTo(1f)
+        }
+    }
 
     // Austeil-Animation: Karten „poppen" beim Erscheinen gestaffelt herein.
     val enter = remember { Animatable(0f) }
@@ -118,7 +147,7 @@ fun MemoryCard(
             .graphicsLayer {
                 val e = enter.value
                 alpha = e
-                val s = (0.6f + 0.4f * e) * matchScale
+                val s = (0.6f + 0.4f * e) * matchScale * hint.value
                 scaleX = s
                 scaleY = s
                 rotationY = rotation
@@ -189,6 +218,8 @@ private fun CardFront(card: CardModel, hideMonster: Boolean, customSpec: Monster
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(8.dp),
+                // Aufgedeckte Monster blinzeln gelegentlich – sie leben.
+                blinking = true,
             )
         }
     }

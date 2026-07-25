@@ -1,6 +1,7 @@
 package com.memomonster.game.ui.screens
 
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
@@ -8,13 +9,18 @@ import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -33,10 +39,14 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.memomonster.game.R
+import com.memomonster.game.model.CUSTOM_MONSTER_ID
+import com.memomonster.game.model.DEFAULT_PLAYER_AVATARS
+import com.memomonster.game.model.MonsterSpec
 import com.memomonster.game.ui.components.HomeGlyph
 import com.memomonster.game.ui.components.IconValuePill
 import com.memomonster.game.ui.components.MonsterFace
@@ -53,6 +63,8 @@ import nl.dionsegijn.konfetti.core.Party
 import nl.dionsegijn.konfetti.core.Position
 import nl.dionsegijn.konfetti.core.emitter.Emitter
 import java.util.concurrent.TimeUnit
+import kotlin.math.PI
+import kotlin.math.sin
 
 /**
  * Gewinnbildschirm: Konfettiregen, jubelnde Monster, im 1-Spieler-Modus
@@ -72,6 +84,12 @@ fun WinScreen(
     onPlayAgain: () -> Unit,
     onHome: () -> Unit,
     modifier: Modifier = Modifier,
+    // Monster dieser Partie – sie ziehen als Sieger-Parade über den Bildschirm.
+    paradeMonsters: List<Int> = emptyList(),
+    customSpec: MonsterSpec? = null,
+    playerAvatars: List<Int> = DEFAULT_PLAYER_AVATARS,
+    showSleepHint: Boolean = false,
+    onDismissSleepHint: () -> Unit = {},
 ) {
     Box(modifier = modifier.fillMaxSize()) {
         Column(
@@ -87,7 +105,7 @@ fun WinScreen(
 
             if (playerCount == 2) {
                 // Endstand: Sieger-Pille hervorgehoben, bei Gleichstand beide.
-                TwoPlayerResult(playerScores = playerScores)
+                TwoPlayerResult(playerScores = playerScores, playerAvatars = playerAvatars)
             } else {
                 WinStars(stars = stars)
 
@@ -126,17 +144,149 @@ fun WinScreen(
             ) { HomeGlyph(modifier = Modifier.size(30.dp)) }
         }
 
+        // Sieger-Parade am unteren Rand: die Monster der Partie ziehen vorbei.
+        MonsterParade(
+            monsterIds = paradeMonsters,
+            customSpec = customSpec,
+            modifier = Modifier.align(Alignment.BottomCenter),
+        )
+
         // Konfetti liegt über allem und ignoriert Klicks.
         KonfettiView(
             modifier = Modifier.fillMaxSize(),
             parties = celebrationParties(),
+        )
+
+        // Schlafenszeit: müdes Monster schlägt eine Pause vor (Opt-in).
+        if (showSleepHint) {
+            SleepHintOverlay(onDismiss = onDismissSleepHint)
+        }
+    }
+}
+
+/**
+ * Sieger-Parade: Die Monster der gewonnenen Partie laufen von rechts nach
+ * links durchs Bild und wippen dabei. Das eigene Monster führt die Parade an.
+ */
+@Composable
+private fun MonsterParade(
+    monsterIds: List<Int>,
+    customSpec: MonsterSpec?,
+    modifier: Modifier = Modifier,
+) {
+    if (monsterIds.isEmpty()) return
+    val transition = rememberInfiniteTransition(label = "parade")
+    val progress by transition.animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 11000, easing = LinearEasing),
+        ),
+        label = "walk",
+    )
+
+    val desc = stringResource(R.string.cd_parade)
+    BoxWithConstraints(
+        modifier = modifier
+            .fillMaxWidth()
+            .height(80.dp)
+            .semantics { contentDescription = desc },
+    ) {
+        val gap = 72.dp
+        val totalWidth = maxWidth + gap * monsterIds.size
+        monsterIds.forEachIndexed { index, monsterId ->
+            // Wippen: jedes Monster hebt sich leicht versetzt vom Boden ab.
+            val bob = sin((progress * 8f + index * 0.7f) * PI).toFloat() * 6f
+            val x = maxWidth + gap * index - totalWidth * progress
+            val cellModifier = Modifier
+                .offset(x = x, y = bob.dp)
+                .size(60.dp)
+            if (monsterId == CUSTOM_MONSTER_ID && customSpec != null) {
+                MonsterFace(spec = customSpec, modifier = cellModifier, blinking = true)
+            } else {
+                MonsterFace(monsterId = monsterId, modifier = cellModifier, blinking = true)
+            }
+        }
+    }
+}
+
+/**
+ * Sanfte Schlafenszeit-Erinnerung: ein müdes Monster unter dem Mond.
+ * Tippen schließt den Hinweis – niemand wird zum Aufhören gezwungen.
+ */
+@Composable
+private fun SleepHintOverlay(onDismiss: () -> Unit) {
+    val desc = stringResource(R.string.cd_sleep_hint)
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(Color(0xE6151033))
+            .clickable(
+                interactionSource = remember { MutableInteractionSource() },
+                indication = null,
+                onClick = onDismiss,
+            )
+            .semantics { contentDescription = desc },
+        contentAlignment = Alignment.Center,
+    ) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Row(verticalAlignment = Alignment.Bottom) {
+                MoonGlyph(modifier = Modifier.size(64.dp))
+                Spacer(Modifier.width(12.dp))
+                // Drei Zs, die nach oben kleiner werden.
+                Column(horizontalAlignment = Alignment.Start) {
+                    ZGlyph(modifier = Modifier.size(26.dp))
+                    ZGlyph(modifier = Modifier.size(20.dp))
+                    ZGlyph(modifier = Modifier.size(14.dp))
+                }
+            }
+            Spacer(Modifier.height(20.dp))
+            MonsterFace(
+                monsterId = 3,
+                modifier = Modifier.size(140.dp),
+                sleeping = true,
+            )
+        }
+    }
+}
+
+@Composable
+private fun MoonGlyph(modifier: Modifier) {
+    Canvas(modifier = modifier) {
+        val m = size.minDimension
+        drawCircle(Color(0xFFFFF59D), radius = m * 0.42f, center = androidx.compose.ui.geometry.Offset(size.width * 0.5f, size.height * 0.5f))
+        // Ausgestanzter Kreis erzeugt die Mondsichel.
+        drawCircle(
+            color = Color(0xE6151033),
+            radius = m * 0.36f,
+            center = androidx.compose.ui.geometry.Offset(size.width * 0.66f, size.height * 0.38f),
+        )
+    }
+}
+
+@Composable
+private fun ZGlyph(modifier: Modifier) {
+    Canvas(modifier = modifier) {
+        val w = size.width
+        val h = size.height
+        val stroke = w * 0.16f
+        val path = Path().apply {
+            moveTo(w * 0.15f, h * 0.2f)
+            lineTo(w * 0.85f, h * 0.2f)
+            lineTo(w * 0.15f, h * 0.8f)
+            lineTo(w * 0.85f, h * 0.8f)
+        }
+        drawPath(
+            path = path,
+            color = Color(0xFFFFF59D),
+            style = androidx.compose.ui.graphics.drawscope.Stroke(width = stroke),
         )
     }
 }
 
 /** Endstand einer 2-Spieler-Partie: Sieger-Pille(n) mit Stern gekrönt. */
 @Composable
-private fun TwoPlayerResult(playerScores: List<Int>) {
+private fun TwoPlayerResult(playerScores: List<Int>, playerAvatars: List<Int>) {
     val best = playerScores.max()
     Row(
         horizontalArrangement = Arrangement.spacedBy(20.dp),
@@ -154,6 +304,7 @@ private fun TwoPlayerResult(playerScores: List<Int>) {
                     score = score,
                     active = isWinner,
                     modifier = Modifier.scale(if (isWinner) 1.15f else 0.95f),
+                    avatarId = playerAvatars.getOrElse(index) { index * 5 },
                 )
             }
         }
@@ -273,6 +424,7 @@ private fun CelebratingMonsters() {
                 modifier = Modifier
                     .size(96.dp)
                     .scale(1f + jump * 0.1f),
+                blinking = true,
             )
         }
     }

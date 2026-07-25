@@ -77,6 +77,7 @@ fun GameScreen(
     customSpec: MonsterSpec? = null,
     onUseLupe: () -> Unit = {},
     onUseBlitz: () -> Unit = {},
+    tableMode: Boolean = false,
 ) {
     Box(modifier = modifier.fillMaxSize()) {
         Column(
@@ -92,6 +93,7 @@ fun GameScreen(
                 customSpec = customSpec,
                 onUseLupe = onUseLupe,
                 onUseBlitz = onUseBlitz,
+                tableMode = tableMode,
             )
 
             Spacer(Modifier.size(4.dp))
@@ -107,6 +109,8 @@ fun GameScreen(
                 hideMonsters = state.mode == GameMode.SOUND,
                 isPeeking = state.isPeeking,
                 customSpec = customSpec,
+                suspenseIds = state.suspenseIds,
+                hintId = state.hintId,
             )
         }
 
@@ -160,6 +164,7 @@ private fun GameHeader(
     customSpec: MonsterSpec?,
     onUseLupe: () -> Unit,
     onUseBlitz: () -> Unit,
+    tableMode: Boolean,
 ) {
     Row(
         modifier = Modifier
@@ -190,12 +195,16 @@ private fun GameHeader(
                 score = state.playerScores[0],
                 active = state.currentPlayer == 0,
                 modifier = Modifier.semantics { contentDescription = p1Desc },
+                avatarId = state.playerAvatars.getOrElse(0) { 0 },
             )
             PlayerPill(
                 playerIndex = 1,
                 score = state.playerScores[1],
                 active = state.currentPlayer == 1,
                 modifier = Modifier.semantics { contentDescription = p2Desc },
+                avatarId = state.playerAvatars.getOrElse(1) { 5 },
+                // Tisch-Modus: Anzeige dem gegenübersitzenden Kind zuwenden.
+                upsideDown = tableMode,
             )
         } else {
             val timeDesc = stringResource(R.string.cd_elapsed_time, formatTime(state.elapsedSeconds))

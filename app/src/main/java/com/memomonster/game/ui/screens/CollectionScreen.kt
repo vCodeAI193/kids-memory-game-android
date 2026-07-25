@@ -3,6 +3,7 @@ package com.memomonster.game.ui.screens
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -30,12 +31,14 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.memomonster.game.R
+import com.memomonster.game.model.CUSTOM_MONSTER_ID
 import com.memomonster.game.model.MonsterSpec
 import com.memomonster.game.ui.components.BackGlyph
 import com.memomonster.game.ui.components.MonsterFace
@@ -60,6 +63,8 @@ fun CollectionScreen(
     modifier: Modifier = Modifier,
     customSpec: MonsterSpec? = null,
     onOpenEditor: () -> Unit = {},
+    // Antippen lässt ein entdecktes Monster mit seiner Stimme quietschen.
+    onMonsterTap: (Int) -> Unit = {},
 ) {
     Column(
         modifier = modifier
@@ -124,13 +129,17 @@ fun CollectionScreen(
             // Das eigene Monster steht (falls vorhanden) an erster Stelle.
             if (customSpec != null) {
                 item(key = "custom") {
-                    CustomMonsterCell(spec = customSpec)
+                    CustomMonsterCell(
+                        spec = customSpec,
+                        onTap = { onMonsterTap(CUSTOM_MONSTER_ID) },
+                    )
                 }
             }
             items(items = (0 until totalMonsters).toList(), key = { it }) { monsterId ->
                 CollectionCell(
                     monsterId = monsterId,
                     isUnlocked = monsterId in unlocked,
+                    onTap = { onMonsterTap(monsterId) },
                 )
             }
         }
@@ -138,7 +147,7 @@ fun CollectionScreen(
 }
 
 @Composable
-private fun CustomMonsterCell(spec: MonsterSpec) {
+private fun CustomMonsterCell(spec: MonsterSpec, onTap: () -> Unit) {
     val desc = stringResource(R.string.cd_custom_monster)
     Box(
         modifier = Modifier
@@ -146,6 +155,7 @@ private fun CustomMonsterCell(spec: MonsterSpec) {
             .clip(RoundedCornerShape(18.dp))
             .background(MaterialTheme.colorScheme.surface)
             .border(3.dp, MonsterGreen, RoundedCornerShape(18.dp))
+            .clickable(role = Role.Button) { onTap() }
             .semantics { contentDescription = desc },
         contentAlignment = Alignment.Center,
     ) {
@@ -154,20 +164,22 @@ private fun CustomMonsterCell(spec: MonsterSpec) {
             modifier = Modifier
                 .fillMaxSize()
                 .padding(6.dp),
+            blinking = true,
         )
     }
 }
 
 
 @Composable
-private fun CollectionCell(monsterId: Int, isUnlocked: Boolean) {
+private fun CollectionCell(monsterId: Int, isUnlocked: Boolean, onTap: () -> Unit) {
     val lockedDesc = stringResource(R.string.cd_locked_monster)
-    val monsterDesc = stringResource(R.string.cd_monster)
+    val monsterDesc = stringResource(R.string.cd_poke_monster)
     Box(
         modifier = Modifier
             .aspectRatio(1f)
             .clip(RoundedCornerShape(18.dp))
             .background(MaterialTheme.colorScheme.surface)
+            .clickable(enabled = isUnlocked, role = Role.Button) { onTap() }
             .semantics { contentDescription = if (isUnlocked) monsterDesc else lockedDesc },
         contentAlignment = Alignment.Center,
     ) {
@@ -177,6 +189,7 @@ private fun CollectionCell(monsterId: Int, isUnlocked: Boolean) {
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(6.dp),
+                blinking = true,
             )
         } else {
             // Graue Silhouette des Monsters mit Fragezeichen darüber.

@@ -1,13 +1,19 @@
 package com.memomonster.game.ui.components
 
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.keyframes
+import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.foundation.Canvas
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.scale
 import com.memomonster.game.model.MonsterSpec
 import com.memomonster.game.ui.theme.MonsterColors
 import kotlin.math.min
@@ -18,13 +24,21 @@ import kotlin.math.min
  * abgeleitet (siehe [MonsterSpec.fromId]), sodass jedes der 16 Motive eindeutig
  * unterscheidbar ist: Farben wiederholen sich erst ab ID 10, und Paare mit
  * gleicher Farbe (ID und ID+10) haben immer unterschiedliche Körperformen.
+ * Mit [blinking] blinzelt das Monster gelegentlich (lebendiger Idle-Effekt).
  */
 @Composable
 fun MonsterFace(
     monsterId: Int,
     modifier: Modifier = Modifier,
+    blinking: Boolean = false,
+    sleeping: Boolean = false,
 ) {
-    MonsterFace(spec = MonsterSpec.fromId(monsterId), modifier = modifier)
+    MonsterFace(
+        spec = MonsterSpec.fromId(monsterId),
+        modifier = modifier,
+        blinking = blinking,
+        sleeping = sleeping,
+    )
 }
 
 /** Zeichnet ein Monster aus einer freien [MonsterSpec] (Monster-Werkstatt). */
@@ -32,19 +46,58 @@ fun MonsterFace(
 fun MonsterFace(
     spec: MonsterSpec,
     modifier: Modifier = Modifier,
+    blinking: Boolean = false,
+    sleeping: Boolean = false,
 ) {
     val color = MonsterColors[spec.colorIndex.mod(MonsterColors.size)]
+
+    // Gelegentliches Blinzeln: Augen sind fast immer offen (1f) und schließen
+    // sich kurz. Der Seed versetzt die Monster gegeneinander, damit nicht
+    // alle gleichzeitig blinzeln.
+    val eyeOpenness = if (sleeping) {
+        // Schlafendes Monster: Augen bleiben geschlossen.
+        0.08f
+    } else if (blinking) {
+        val seedDelay = (spec.colorIndex * 7 + spec.variant * 13) % 900
+        val transition = rememberInfiniteTransition(label = "blink")
+        val value by transition.animateFloat(
+            initialValue = 1f,
+            targetValue = 1f,
+            animationSpec = infiniteRepeatable(
+                animation = keyframes {
+                    durationMillis = 3400 + seedDelay
+                    1f at 0
+                    1f at 2700 + seedDelay
+                    0.08f at 2820 + seedDelay
+                    1f at 2960 + seedDelay
+                },
+                repeatMode = androidx.compose.animation.core.RepeatMode.Restart,
+            ),
+            label = "eyeOpenness",
+        )
+        value
+    } else {
+        1f
+    }
+
     Canvas(modifier = modifier) {
         drawMonster(
             color = color,
             variant = spec.variant.mod(5),
             eyeCount = spec.eyeCount.coerceIn(2, 3),
             bodyShape = spec.bodyShape.mod(3),
+            eyeOpenness = eyeOpenness,
         )
     }
 }
 
-private fun DrawScope.drawMonster(color: Color, variant: Int, eyeCount: Int, bodyShape: Int) {
+private fun DrawScope.drawMonster(
+    color: Color,
+    variant: Int,
+    eyeCount: Int,
+    bodyShape: Int,
+    eyeOpenness: Float = 1f,
+) {
     val s = min(size.width, size.height)
     val cx = size.width / 2f
     val cy = size.height / 2f
@@ -109,9 +162,12 @@ private fun DrawScope.drawMonster(color: Color, variant: Int, eyeCount: Int, bod
         else -> listOf(cx - eyeSpread * 0.7f, cx + eyeSpread * 0.7f)
     }
     eyeXs.forEach { ex ->
-        drawCircle(Color.White, radius = eyeR, center = Offset(ex, eyeY))
-        drawCircle(Color(0xFF222222), radius = pupilR, center = Offset(ex, eyeY + eyeR * 0.15f))
-        drawCircle(Color.White, radius = pupilR * 0.35f, center = Offset(ex + pupilR * 0.3f, eyeY - eyeR * 0.05f))
+        // Blinzeln: Auge vertikal um den Augenmittelpunkt zusammenstauchen.
+        scale(scaleX = 1f, scaleY = eyeOpenness.coerceIn(0.05f, 1f), pivot = Offset(ex, eyeY)) {
+            drawCircle(Color.White, radius = eyeR, center = Offset(ex, eyeY))
+            drawCircle(Color(0xFF222222), radius = pupilR, center = Offset(ex, eyeY + eyeR * 0.15f))
+            drawCircle(Color.White, radius = pupilR * 0.35f, center = Offset(ex + pupilR * 0.3f, eyeY - eyeR * 0.05f))
+        }
     }
 
     // Mund je nach Variante

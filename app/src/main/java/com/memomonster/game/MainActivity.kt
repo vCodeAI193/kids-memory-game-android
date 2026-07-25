@@ -18,6 +18,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.memomonster.game.model.CUSTOM_MONSTER_ID
 import com.memomonster.game.ui.screens.CollectionScreen
 import com.memomonster.game.ui.screens.EditorScreen
 import com.memomonster.game.ui.screens.GameScreen
@@ -93,6 +94,9 @@ private fun MemoMonsterApp(
                 onOpenCollection = viewModel::openCollection,
                 onOpenTrophies = viewModel::openTrophies,
                 modifier = contentModifier,
+                onPokeMonster = viewModel::pokeMonster,
+                playerAvatars = viewModel.playerAvatars,
+                onCycleAvatar = viewModel::cyclePlayerAvatar,
             )
 
             Screen.GAME -> GameScreen(
@@ -108,6 +112,7 @@ private fun MemoMonsterApp(
                 customSpec = viewModel.customSpec,
                 onUseLupe = viewModel::useLupe,
                 onUseBlitz = viewModel::useBlitz,
+                tableMode = viewModel.settings.tableModeEnabled,
             )
 
             Screen.WIN -> WinScreen(
@@ -121,6 +126,11 @@ private fun MemoMonsterApp(
                 onPlayAgain = viewModel::playAgain,
                 onHome = viewModel::goToStart,
                 modifier = contentModifier,
+                paradeMonsters = state.cards.map { it.monsterId }.distinct().sortedBy { it != CUSTOM_MONSTER_ID },
+                customSpec = viewModel.customSpec,
+                playerAvatars = state.playerAvatars,
+                showSleepHint = viewModel.showSleepHint,
+                onDismissSleepHint = viewModel::dismissSleepHint,
             )
 
             Screen.SETTINGS -> SettingsScreen(
@@ -134,6 +144,8 @@ private fun MemoMonsterApp(
                 onResetProgress = viewModel::resetProgress,
                 onBack = viewModel::goToStart,
                 modifier = contentModifier,
+                onToggleSleepReminder = viewModel::toggleSleepReminder,
+                onToggleTableMode = viewModel::toggleTableMode,
             )
 
             Screen.COLLECTION -> CollectionScreen(
@@ -143,6 +155,7 @@ private fun MemoMonsterApp(
                 modifier = contentModifier,
                 customSpec = viewModel.customSpec,
                 onOpenEditor = viewModel::openEditor,
+                onMonsterTap = viewModel::pokeMonster,
             )
 
             Screen.EDITOR -> EditorScreen(

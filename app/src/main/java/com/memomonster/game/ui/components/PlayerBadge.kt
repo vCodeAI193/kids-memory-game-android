@@ -19,21 +19,25 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.memomonster.game.model.DEFAULT_PLAYER_AVATARS
 import com.memomonster.game.ui.theme.AccentAction
 import com.memomonster.game.ui.theme.AccentPause
 import com.memomonster.game.ui.theme.TextDark
 
-// Feste Monster-Avatare für Spieler 1 und 2 (in Game- und WinScreen identisch).
-val PlayerAvatarIds = listOf(0, 5)
+// Vorgabe-Avatare für Spieler 1 und 2, solange nichts anderes gewählt wurde.
+val PlayerAvatarIds = DEFAULT_PLAYER_AVATARS
 
 /**
  * Pille mit Monster-Avatar und Paar-Zähler eines Spielers.
  * Der aktive Spieler wird farbig umrandet und pulsiert leicht.
+ * [avatarId] erlaubt ein selbst gewähltes Spieler-Monster; [upsideDown] dreht
+ * die Pille für den Tisch-Modus (Kinder sitzen sich gegenüber).
  */
 @Composable
 fun PlayerPill(
@@ -41,6 +45,8 @@ fun PlayerPill(
     score: Int,
     active: Boolean,
     modifier: Modifier = Modifier,
+    avatarId: Int = PlayerAvatarIds[playerIndex.coerceIn(0, PlayerAvatarIds.lastIndex)],
+    upsideDown: Boolean = false,
 ) {
     val accent = if (playerIndex == 0) AccentAction else AccentPause
 
@@ -63,6 +69,7 @@ fun PlayerPill(
     Row(
         modifier = modifier
             .scale(pulse)
+            .rotate(if (upsideDown) 180f else 0f)
             .clip(RoundedCornerShape(24.dp))
             .background(if (active) Color.White else Color(0xAAFFFFFF))
             .border(
@@ -74,8 +81,9 @@ fun PlayerPill(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         MonsterFace(
-            monsterId = PlayerAvatarIds[playerIndex],
+            monsterId = avatarId,
             modifier = Modifier.size(34.dp),
+            blinking = true,
         )
         Spacer(Modifier.width(6.dp))
         Text(

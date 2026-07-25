@@ -8,6 +8,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -17,7 +18,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -36,6 +36,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.memomonster.game.R
+import com.memomonster.game.model.DEFAULT_PLAYER_AVATARS
 import com.memomonster.game.model.Difficulty
 import com.memomonster.game.model.GameMode
 import com.memomonster.game.model.Highscore
@@ -54,7 +55,9 @@ import com.memomonster.game.ui.theme.MonsterOrange
 import com.memomonster.game.ui.theme.MonsterRed
 import com.memomonster.game.ui.theme.TextDark
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 
 /**
@@ -70,6 +73,9 @@ fun StartScreen(
     onOpenCollection: () -> Unit,
     onOpenTrophies: () -> Unit,
     modifier: Modifier = Modifier,
+    onPokeMonster: (Int) -> Unit = {},
+    playerAvatars: List<Int> = DEFAULT_PLAYER_AVATARS,
+    onCycleAvatar: (Int) -> Unit = {},
 ) {
     var selected by remember { mutableStateOf(Difficulty.EASY) }
     var players by remember { mutableStateOf(1) }
@@ -83,7 +89,7 @@ fun StartScreen(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center,
         ) {
-            BouncingMonsters()
+            BouncingMonsters(onPoke = onPokeMonster)
 
             Spacer(Modifier.height(16.dp))
 
@@ -115,10 +121,31 @@ fun StartScreen(
 
             // Spieleranzahl: allein oder zu zweit (Pass-and-Play, nur Klassik).
             Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                PlayerModeOption(playerCount = 1, isSelected = players == 1) { players = 1 }
-                PlayerModeOption(playerCount = 2, isSelected = players == 2) {
+                PlayerModeOption(
+                    playerCount = 1,
+                    isSelected = players == 1,
+                    avatars = playerAvatars,
+                ) { players = 1 }
+                PlayerModeOption(
+                    playerCount = 2,
+                    isSelected = players == 2,
+                    avatars = playerAvatars,
+                ) {
                     players = 2
                     mode = GameMode.CLASSIC
+                }
+            }
+
+            // Zu zweit: jedes Kind sucht sich sein eigenes Spielfiguren-Monster.
+            if (players == 2) {
+                Spacer(Modifier.height(12.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(20.dp)) {
+                    AvatarPicker(playerIndex = 0, monsterId = playerAvatars.getOrElse(0) { 0 }) {
+                        onCycleAvatar(0)
+                    }
+                    AvatarPicker(playerIndex = 1, monsterId = playerAvatars.getOrElse(1) { 5 }) {
+                        onCycleAvatar(1)
+                    }
                 }
             }
 
@@ -126,11 +153,11 @@ fun StartScreen(
 
             // Schwierigkeitsauswahl inkl. erreichter Bestwert-Sterne.
             Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                DifficultyOption(Difficulty.EASY, MonsterGreen, 1, selected == Difficulty.EASY,
+                DifficultyOption(Difficulty.EASY, MonsterGreen, selected == Difficulty.EASY,
                     highscores[Difficulty.EASY]?.bestStars ?: 0) { selected = it }
-                DifficultyOption(Difficulty.MEDIUM, MonsterOrange, 2, selected == Difficulty.MEDIUM,
+                DifficultyOption(Difficulty.MEDIUM, MonsterOrange, selected == Difficulty.MEDIUM,
                     highscores[Difficulty.MEDIUM]?.bestStars ?: 0) { selected = it }
-                DifficultyOption(Difficulty.HARD, MonsterRed, 3, selected == Difficulty.HARD,
+                DifficultyOption(Difficulty.HARD, MonsterRed, selected == Difficulty.HARD,
                     highscores[Difficulty.HARD]?.bestStars ?: 0) { selected = it }
             }
 
@@ -195,9 +222,12 @@ private fun GameModeOption(
                 color = if (isSelected) accent else Color(0x33000000),
                 shape = RoundedCornerShape(18.dp),
             )
-            .clickable { onSelect() }
+            .clickable(role = Role.RadioButton) { onSelect() }
             .padding(horizontal = 20.dp, vertical = 12.dp)
-            .semantics { contentDescription = desc },
+            .semantics {
+                contentDescription = desc
+                selected = isSelected
+            },
         contentAlignment = Alignment.Center,
     ) {
         when (mode) {
@@ -231,6 +261,7 @@ private fun EyeIcon() {
 private fun PlayerModeOption(
     playerCount: Int,
     isSelected: Boolean,
+    avatars: List<Int>,
     onSelect: () -> Unit,
 ) {
     val accent = AccentAction
@@ -246,21 +277,50 @@ private fun PlayerModeOption(
                 color = if (isSelected) accent else Color(0x33000000),
                 shape = RoundedCornerShape(20.dp),
             )
-            .clickable { onSelect() }
+            .clickable(role = Role.RadioButton) { onSelect() }
             .padding(horizontal = 20.dp, vertical = 10.dp)
-            .semantics { contentDescription = desc },
+            .semantics {
+                contentDescription = desc
+                selected = isSelected
+            },
         horizontalArrangement = Arrangement.spacedBy(4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        MonsterFace(monsterId = 0, modifier = Modifier.size(36.dp))
+        MonsterFace(monsterId = avatars.getOrElse(0) { 0 }, modifier = Modifier.size(36.dp))
         if (playerCount == 2) {
-            MonsterFace(monsterId = 5, modifier = Modifier.size(36.dp))
+            MonsterFace(monsterId = avatars.getOrElse(1) { 5 }, modifier = Modifier.size(36.dp))
         }
     }
 }
 
+/**
+ * Spielfigur wählen: Antippen schaltet zum nächsten Monster weiter, das sich
+ * kurz mit seiner Stimme vorstellt. Textfrei und selbsterklärend.
+ */
 @Composable
-private fun BouncingMonsters() {
+private fun AvatarPicker(playerIndex: Int, monsterId: Int, onCycle: () -> Unit) {
+    val desc = stringResource(R.string.cd_choose_avatar, playerIndex + 1)
+    val accent = if (playerIndex == 0) AccentAction else MonsterOrange
+    Box(
+        modifier = Modifier
+            .size(64.dp)
+            .clip(RoundedCornerShape(20.dp))
+            .background(Color(0x11000000))
+            .border(3.dp, accent, RoundedCornerShape(20.dp))
+            .clickable(role = Role.Button) { onCycle() }
+            .semantics { contentDescription = desc },
+        contentAlignment = Alignment.Center,
+    ) {
+        MonsterFace(
+            monsterId = monsterId,
+            modifier = Modifier.size(52.dp),
+            blinking = true,
+        )
+    }
+}
+
+@Composable
+private fun BouncingMonsters(onPoke: (Int) -> Unit) {
     val transition = rememberInfiniteTransition(label = "bounce")
     Row(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -276,11 +336,19 @@ private fun BouncingMonsters() {
                 ),
                 label = "bounce$index",
             )
+            // Angestupste Monster quietschen – reine Spielzeug-Freude.
+            val pokeDesc = stringResource(R.string.cd_poke_monster)
             MonsterFace(
                 monsterId = monsterId,
+                blinking = true,
                 modifier = Modifier
                     .size(84.dp)
-                    .scale(1f + offset * 0.06f),
+                    .scale(1f + offset * 0.06f)
+                    .clickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null,
+                    ) { onPoke(monsterId) }
+                    .semantics { contentDescription = pokeDesc },
             )
         }
     }
@@ -290,35 +358,62 @@ private fun BouncingMonsters() {
 private fun DifficultyOption(
     difficulty: Difficulty,
     color: Color,
-    level: Int,
     isSelected: Boolean,
     bestStars: Int,
     onSelect: (Difficulty) -> Unit,
 ) {
     val borderColor = if (isSelected) color else Color(0x33000000)
+    val desc = stringResource(
+        when (difficulty) {
+            Difficulty.EASY -> R.string.cd_difficulty_easy
+            Difficulty.MEDIUM -> R.string.cd_difficulty_medium
+            Difficulty.HARD -> R.string.cd_difficulty_hard
+        }
+    )
     Column(
         modifier = Modifier
             .clip(RoundedCornerShape(20.dp))
             .background(if (isSelected) color.copy(alpha = 0.15f) else Color(0x11000000))
             .border(width = if (isSelected) 4.dp else 2.dp, color = borderColor, shape = RoundedCornerShape(20.dp))
-            .clickable { onSelect(difficulty) }
-            .padding(horizontal = 18.dp, vertical = 16.dp),
+            .clickable(role = Role.RadioButton) { onSelect(difficulty) }
+            .padding(horizontal = 14.dp, vertical = 14.dp)
+            .semantics {
+                contentDescription = desc
+                selected = isSelected
+            },
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        // Schwierigkeits-Level als farbige Punkte.
-        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-            repeat(3) { i ->
-                Box(
-                    modifier = Modifier
-                        .size(if (i < level) 20.dp else 14.dp)
-                        .clip(CircleShape)
-                        .background(if (i < level) color else Color(0x33000000)),
-                )
-            }
-        }
+        // Mini-Vorschau des echten Rasters: Kinder verstehen „wenige große
+        // vs. viele kleine Karten" sofort – besser als abstrakte Punkte.
+        MiniGridPreview(
+            columns = difficulty.columns,
+            rows = difficulty.rows,
+            color = color,
+        )
         Spacer(Modifier.height(10.dp))
         // Erreichte Bestwert-Sterne (grau, falls noch keine Runde gespielt).
         StarRow(filled = bestStars, total = 3, starSize = 16.dp, spacing = 3.dp)
+    }
+}
+
+/** Zeichnet das Kartenraster eines Schwierigkeitsgrads als Miniatur. */
+@Composable
+private fun MiniGridPreview(columns: Int, rows: Int, color: Color) {
+    androidx.compose.foundation.Canvas(modifier = Modifier.size(width = 56.dp, height = 44.dp)) {
+        val gap = 2.dp.toPx()
+        val cellW = (size.width - gap * (columns - 1)) / columns
+        val cellH = (size.height - gap * (rows - 1)) / rows
+        val corner = androidx.compose.ui.geometry.CornerRadius(cellW * 0.25f, cellH * 0.25f)
+        repeat(rows) { r ->
+            repeat(columns) { c ->
+                drawRoundRect(
+                    color = color,
+                    topLeft = Offset(c * (cellW + gap), r * (cellH + gap)),
+                    size = androidx.compose.ui.geometry.Size(cellW, cellH),
+                    cornerRadius = corner,
+                )
+            }
+        }
     }
 }
 

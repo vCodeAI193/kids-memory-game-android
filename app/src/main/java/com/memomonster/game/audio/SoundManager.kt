@@ -46,9 +46,10 @@ class SoundManager(context: Context) {
     /**
      * „Stimme" eines Monsters beim Aufdecken: dasselbe Sample, aber pro Monster
      * eine andere Tonhöhe über die Abspielrate (16 unterscheidbare Stimmen).
+     * [rateShift] hebt die Stimme leicht an – für das Zwillings-Duett beim Treffer.
      */
-    fun playVoice(monsterId: Int) =
-        play(voiceSoundId, volume = 0.7f, rate = 0.7f + 0.07f * monsterId)
+    fun playVoice(monsterId: Int, rateShift: Float = 0f) =
+        play(voiceSoundId, volume = 0.7f, rate = 0.7f + 0.07f * monsterId + rateShift)
 
     private fun play(soundId: Int, volume: Float = 1f, rate: Float = 1f) {
         if (enabled && soundId != 0) {

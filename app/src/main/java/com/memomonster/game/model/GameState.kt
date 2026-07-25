@@ -38,6 +38,9 @@ enum class GameMode { CLASSIC, SOUND, SEARCH }
 /** Sonder-ID für das selbst gestaltete Monster aus der Monster-Werkstatt. */
 const val CUSTOM_MONSTER_ID = 100
 
+/** Vorgabe-Avatare (Monster-IDs) für Spieler 1 und 2 im Pass-and-Play. */
+val DEFAULT_PLAYER_AVATARS = listOf(0, 5)
+
 /**
  * Baut ein frisch gemischtes Kartendeck: [Difficulty.pairCount] zufällig
  * gewählte Monstermotive, jedes doppelt, gemischt; die Karten-IDs entsprechen
@@ -74,6 +77,35 @@ fun landscapeColumns(cardCount: Int): Int = ((cardCount + 1) / 2).coerceAtLeast(
  */
 fun pickNextSearchTarget(cards: List<Card>): Int? =
     cards.filter { !it.isMatched }.map { it.monsterId }.distinct().randomOrNull()
+
+/**
+ * Sanfte Hilfe für die Jüngsten: Nach drei Fehlversuchen in Folge darf im
+ * leichten 1-Spieler-Klassikmodus die Partnerkarte kurz „zwinkern".
+ */
+fun shouldOfferHint(
+    consecutiveMisses: Int,
+    mode: GameMode,
+    difficulty: Difficulty,
+    playerCount: Int,
+): Boolean = consecutiveMisses >= 3 &&
+    mode == GameMode.CLASSIC &&
+    difficulty == Difficulty.EASY &&
+    playerCount == 1
+
+/**
+ * Nächstes wählbares Spieler-Monster: einen Schritt weiter im Kreis, aber
+ * niemals das Monster, das der Mitspieler ([taken]) schon hat. Gibt es keine
+ * Alternative, bleibt es beim aktuellen Monster.
+ */
+fun nextAvatarId(current: Int, taken: Int, totalMonsters: Int): Int {
+    if (totalMonsters <= 0) return current
+    var next = current.mod(totalMonsters)
+    repeat(totalMonsters) {
+        next = (next + 1) % totalMonsters
+        if (next != taken) return next
+    }
+    return current
+}
 
 /**
  * Joker-Vergabe nach einem Treffer: Serie 3 verdient eine Lupe (max. 2),
@@ -126,4 +158,11 @@ data class GameState(
     // Verfügbare Joker-Ladungen (nur 1-Spieler-Klassik).
     val lupeCharges: Int = 0,
     val blitzCharges: Int = 0,
+    // Spannungsmoment: beide Karten des laufenden Zugs, kurz bevor sich
+    // Treffer oder Fehlversuch entscheidet (leicht herangezoomt).
+    val suspenseIds: Set<Int> = emptySet(),
+    // Sanfte Hilfe: diese Karte „zwinkert" kurz (pulsiert), ohne sich umzudrehen.
+    val hintId: Int? = null,
+    // Gewählte Spieler-Monster (Pass-and-Play); Index = Spielerindex.
+    val playerAvatars: List<Int> = DEFAULT_PLAYER_AVATARS,
 )

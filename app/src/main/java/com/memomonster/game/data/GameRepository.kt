@@ -8,6 +8,7 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import com.memomonster.game.model.DEFAULT_PLAYER_AVATARS
 import com.memomonster.game.model.Difficulty
 import com.memomonster.game.model.GameSettings
 import com.memomonster.game.model.GameStats
@@ -33,12 +34,16 @@ class GameRepository(context: Context) {
     private val soundKey = booleanPreferencesKey("sound_enabled")
     private val musicKey = booleanPreferencesKey("music_enabled")
     private val hapticsKey = booleanPreferencesKey("haptics_enabled")
+    private val sleepReminderKey = booleanPreferencesKey("sleep_reminder_enabled")
+    private val tableModeKey = booleanPreferencesKey("table_mode_enabled")
 
     val settingsFlow: Flow<GameSettings> = store.data.map { prefs ->
         GameSettings(
             soundEnabled = prefs[soundKey] ?: true,
             musicEnabled = prefs[musicKey] ?: true,
             hapticsEnabled = prefs[hapticsKey] ?: true,
+            sleepReminderEnabled = prefs[sleepReminderKey] ?: false,
+            tableModeEnabled = prefs[tableModeKey] ?: false,
         )
     }
 
@@ -52,6 +57,32 @@ class GameRepository(context: Context) {
 
     suspend fun setHapticsEnabled(enabled: Boolean) {
         store.edit { it[hapticsKey] = enabled }
+    }
+
+    suspend fun setSleepReminderEnabled(enabled: Boolean) {
+        store.edit { it[sleepReminderKey] = enabled }
+    }
+
+    suspend fun setTableModeEnabled(enabled: Boolean) {
+        store.edit { it[tableModeKey] = enabled }
+    }
+
+    // --- Spieler-Avatare (Pass-and-Play) --------------------------------------
+
+    private val avatar1Key = intPreferencesKey("player_avatar_1")
+    private val avatar2Key = intPreferencesKey("player_avatar_2")
+
+    /** Gewählte Spieler-Monster; fällt auf [DEFAULT_PLAYER_AVATARS] zurück. */
+    val playerAvatarsFlow: Flow<List<Int>> = store.data.map { prefs ->
+        listOf(
+            prefs[avatar1Key] ?: DEFAULT_PLAYER_AVATARS[0],
+            prefs[avatar2Key] ?: DEFAULT_PLAYER_AVATARS[1],
+        )
+    }
+
+    suspend fun setPlayerAvatar(playerIndex: Int, monsterId: Int) {
+        val key = if (playerIndex == 0) avatar1Key else avatar2Key
+        store.edit { it[key] = monsterId }
     }
 
     // --- Kartenrücken-Theme ----------------------------------------------------

@@ -10,6 +10,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
@@ -35,7 +36,8 @@ fun RoundIconButton(
             .size(size)
             .clip(CircleShape)
             .background(color)
-            .clickable(enabled = enabled) { onClick() }
+            // Rolle explizit setzen, damit TalkBack „Schaltfläche" ansagt.
+            .clickable(enabled = enabled, role = Role.Button) { onClick() }
             .semantics { this.contentDescription = contentDescription },
         contentAlignment = Alignment.Center,
     ) {
