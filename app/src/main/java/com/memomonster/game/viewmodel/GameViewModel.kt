@@ -26,6 +26,7 @@ import com.memomonster.game.model.MonsterSpec
 import com.memomonster.game.model.buildShuffledCards
 import com.memomonster.game.model.dailyProgressAfterMatch
 import com.memomonster.game.model.dailyTaskFor
+import com.memomonster.game.model.effectiveDeckFor
 import com.memomonster.game.model.isDailyTaskDone
 import com.memomonster.game.model.jokerChargesAfterMatch
 import com.memomonster.game.model.nextAvatarId
@@ -271,10 +272,7 @@ class GameViewModel(
         showSleepHint = false
 
         val withPreview = mode != GameMode.SOUND
-        // Zahlen- und Formen-Deck gibt es nur im Klassikmodus: Im Endlos-Modus
-        // würden nachrückende Paare die Symbolzuordnung aller Karten
-        // verschieben, und im Klang- bzw. Suchspiel geht es um die Monster.
-        val effectiveDeck = if (mode == GameMode.CLASSIC) deck else DeckType.MONSTERS
+        val effectiveDeck = effectiveDeckFor(mode, deck)
         val cards = buildShuffledCards(
             difficulty = difficulty,
             totalMonsters = totalMonsters,

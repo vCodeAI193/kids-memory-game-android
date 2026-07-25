@@ -2,8 +2,11 @@ package com.memomonster.game
 
 import com.memomonster.game.model.CUSTOM_MONSTER_ID
 import com.memomonster.game.model.Card
+import com.memomonster.game.model.DeckType
 import com.memomonster.game.model.Difficulty
+import com.memomonster.game.model.GameMode
 import com.memomonster.game.model.buildShuffledCards
+import com.memomonster.game.model.effectiveDeckFor
 import com.memomonster.game.model.landscapeColumns
 import com.memomonster.game.model.pickFreshMonster
 import com.memomonster.game.model.previewMillisFor
@@ -91,6 +94,22 @@ class DeckAndModeTest {
             assertEquals((0 until difficulty.pairCount).toSet(), symbols.values.toSet())
             // Beide Karten eines Paares zeigen dasselbe Symbol.
             cards.forEach { card -> assertNotNull(symbols[card.monsterId]) }
+        }
+    }
+
+    @Test
+    fun `lern-decks gibt es nur im klassikmodus`() {
+        DeckType.entries.forEach { deck ->
+            // Klassik: freie Wahl.
+            assertEquals(deck, effectiveDeckFor(GameMode.CLASSIC, deck))
+            // Alle anderen Modi spielen mit Monstern.
+            listOf(GameMode.SOUND, GameMode.SEARCH, GameMode.ENDLESS).forEach { mode ->
+                assertEquals(
+                    "$mode darf kein Lern-Deck erzwingen",
+                    DeckType.MONSTERS,
+                    effectiveDeckFor(mode, deck),
+                )
+            }
         }
     }
 

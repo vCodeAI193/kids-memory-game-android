@@ -47,6 +47,15 @@ enum class GameMode { CLASSIC, SOUND, SEARCH, ENDLESS }
  */
 enum class DeckType { MONSTERS, NUMBERS, SHAPES }
 
+/**
+ * Welches Deck in einem Modus wirklich gespielt wird: Zahlen und Formen gibt es
+ * nur im Klassikmodus. Im Endlos-Modus rücken laufend neue Motive nach, wodurch
+ * sich die Symbolzuordnung mitten in der Partie verschieben würde; im Klang-
+ * und Suchspiel geht es ausdrücklich um die Monster.
+ */
+fun effectiveDeckFor(mode: GameMode, deck: DeckType): DeckType =
+    if (mode == GameMode.CLASSIC) deck else DeckType.MONSTERS
+
 /** Sonder-ID für das selbst gestaltete Monster aus der Monster-Werkstatt. */
 const val CUSTOM_MONSTER_ID = 100
 
