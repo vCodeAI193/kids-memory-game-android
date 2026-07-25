@@ -20,13 +20,40 @@ android {
         }
     }
 
+    // Optionale Signierung: nur aktiv, wenn alle vier Angaben als
+    // Umgebungsvariablen (oder Gradle-Properties) vorliegen. Ohne sie bleibt
+    // der Release-Build wie bisher unsigniert und lokal ohne Setup baubar.
+    val keystoreFile = providers.environmentVariable("KEYSTORE_FILE").orNull
+    val keystorePassword = providers.environmentVariable("KEYSTORE_PASSWORD").orNull
+    val keyAlias = providers.environmentVariable("KEY_ALIAS").orNull
+    val keyPassword = providers.environmentVariable("KEY_PASSWORD").orNull
+    val hasSigningConfig = !keystoreFile.isNullOrBlank() && !keystorePassword.isNullOrBlank() &&
+        !keyAlias.isNullOrBlank() && !keyPassword.isNullOrBlank()
+
+    signingConfigs {
+        if (hasSigningConfig) {
+            create("release") {
+                storeFile = file(keystoreFile!!)
+                storePassword = keystorePassword
+                this.keyAlias = keyAlias
+                this.keyPassword = keyPassword
+            }
+        }
+    }
+
     buildTypes {
         release {
-            isMinifyEnabled = false
+            // R8 verkleinert Code und Ressourcen; der CI-Build baut Release mit,
+            // damit fehlende Keep-Regeln sofort auffallen.
+            isMinifyEnabled = true
+            isShrinkResources = true
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
+            if (hasSigningConfig) {
+                signingConfig = signingConfigs.getByName("release")
+            }
         }
     }
     compileOptions {

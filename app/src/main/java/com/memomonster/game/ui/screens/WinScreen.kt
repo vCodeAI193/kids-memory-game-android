@@ -56,6 +56,7 @@ import com.memomonster.game.ui.components.Star
 import com.memomonster.game.ui.components.formatTime
 import com.memomonster.game.ui.theme.AccentAction
 import com.memomonster.game.ui.theme.AccentNav
+import com.memomonster.game.ui.theme.LocalReducedMotion
 import com.memomonster.game.ui.theme.MonsterColors
 import com.memomonster.game.ui.theme.MonsterYellow
 import nl.dionsegijn.konfetti.compose.KonfettiView
@@ -150,17 +151,21 @@ fun WinScreen(
         }
 
         // Sieger-Parade am unteren Rand: die Monster der Partie ziehen vorbei.
-        MonsterParade(
-            monsterIds = paradeMonsters,
-            customSpec = customSpec,
-            modifier = Modifier.align(Alignment.BottomCenter),
-        )
+        if (!LocalReducedMotion.current) {
+            MonsterParade(
+                monsterIds = paradeMonsters,
+                customSpec = customSpec,
+                modifier = Modifier.align(Alignment.BottomCenter),
+            )
+        }
 
         // Konfetti liegt über allem und ignoriert Klicks.
-        KonfettiView(
-            modifier = Modifier.fillMaxSize(),
-            parties = celebrationParties(),
-        )
+        if (!LocalReducedMotion.current) {
+            KonfettiView(
+                modifier = Modifier.fillMaxSize(),
+                parties = celebrationParties(),
+            )
+        }
 
         // Schlafenszeit: müdes Monster schlägt eine Pause vor (Opt-in).
         if (showSleepHint) {
@@ -450,6 +455,7 @@ private fun celebrationParties(): List<Party> {
 
 @Composable
 private fun CelebratingMonsters() {
+    val reducedMotion = LocalReducedMotion.current
     val transition = rememberInfiniteTransition(label = "cheer")
     Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.Bottom) {
         listOf(2, 5, 8).forEachIndexed { index, monsterId ->
@@ -466,7 +472,7 @@ private fun CelebratingMonsters() {
                 monsterId = monsterId,
                 modifier = Modifier
                     .size(96.dp)
-                    .scale(1f + jump * 0.1f),
+                    .scale(if (reducedMotion) 1f else 1f + jump * 0.1f),
                 blinking = true,
             )
         }
@@ -475,6 +481,7 @@ private fun CelebratingMonsters() {
 
 @Composable
 private fun ReplayButton(onClick: () -> Unit) {
+    val reducedMotion = LocalReducedMotion.current
     val transition = rememberInfiniteTransition(label = "replayPulse")
     val pulse by transition.animateFloat(
         initialValue = 1f,
@@ -496,10 +503,10 @@ private fun ReplayButton(onClick: () -> Unit) {
         color = AccentAction,
         contentDescription = stringResource(R.string.play_again),
         onClick = onClick,
-        modifier = Modifier.scale(pulse),
+        modifier = Modifier.scale(if (reducedMotion) 1f else pulse),
         size = 130.dp,
     ) {
-        ReplayGlyph(modifier = Modifier.size(64.dp).rotate(spin))
+        ReplayGlyph(modifier = Modifier.size(64.dp).rotate(if (reducedMotion) 0f else spin))
     }
 }
 

@@ -1,6 +1,7 @@
 package com.memomonster.game.audio
 
 import android.content.Context
+import android.media.AudioAttributes
 import android.media.MediaPlayer
 import com.memomonster.game.R
 
@@ -24,7 +25,13 @@ class MusicManager(private val context: Context) {
     private fun ensurePlayer(): MediaPlayer? {
         if (player == null) {
             player = try {
-                MediaPlayer.create(context, R.raw.music)?.apply {
+                // Als Musik deklarieren: Lautstärke und Routing folgen dann
+                // dem Medien-Regler statt dem Benachrichtigungskanal.
+                val attributes = AudioAttributes.Builder()
+                    .setUsage(AudioAttributes.USAGE_GAME)
+                    .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
+                    .build()
+                MediaPlayer.create(context, R.raw.music, attributes, 0)?.apply {
                     isLooping = true
                     setVolume(0.4f, 0.4f)
                 }

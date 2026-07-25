@@ -13,4 +13,13 @@ data class GameSettings(
     // Tisch-Modus: Beim Spiel zu zweit über Eck steht die Anzeige des zweiten
     // Spielers auf dem Kopf, damit sie ihm zugewandt ist.
     val tableModeEnabled: Boolean = false,
+    // Reduzierte Bewegung: Dauer-Animationen (Hüpfen, Pulsieren, Parade,
+    // Konfetti) bleiben aus – hilfreich bei Reizempfindlichkeit.
+    val reducedMotion: Boolean = false,
+    // Hoher Kontrast: kräftigere Ränder auf Karten und Kacheln.
+    val highContrast: Boolean = false,
+    // Eltern-Schloss: Die Einstellungen fragen zuerst eine Rechenaufgabe ab.
+    val parentLockEnabled: Boolean = false,
+    // Sprache: leer = Systemsprache, sonst "de" oder "en".
+    val language: String = "",
 )

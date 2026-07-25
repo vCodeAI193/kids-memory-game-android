@@ -673,6 +673,14 @@ class GameViewModel(
         viewModelScope.launch { repository.setSleepReminderEnabled(!settings.sleepReminderEnabled) }
     fun toggleTableMode() =
         viewModelScope.launch { repository.setTableModeEnabled(!settings.tableModeEnabled) }
+    fun toggleReducedMotion() =
+        viewModelScope.launch { repository.setReducedMotion(!settings.reducedMotion) }
+    fun toggleHighContrast() =
+        viewModelScope.launch { repository.setHighContrast(!settings.highContrast) }
+    fun toggleParentLock() =
+        viewModelScope.launch { repository.setParentLockEnabled(!settings.parentLockEnabled) }
+    fun selectLanguage(language: String) =
+        viewModelScope.launch { repository.setLanguage(language) }
     fun selectCardTheme(theme: Int) = viewModelScope.launch { repository.setCardTheme(theme) }
 
     /**

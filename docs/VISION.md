@@ -1,7 +1,7 @@
 # Vision: Memo Monster
 
 > **Lebendes Dokument** – wird bei jeder neuen Funktion oder Richtungsentscheidung
-> aktualisiert (siehe `CLAUDE.md`). Stand: nach Runde 6.
+> aktualisiert (siehe `CLAUDE.md`). Stand: nach der 50-Feature-Ausbaustufe.
 
 ## Was ist Memo Monster?
 
@@ -36,14 +36,27 @@ Kartenmotive; gespielt wird allein oder zu zweit auf einem Gerät.
 6. **Robust.** Rotation, App-Wechsel und sogar Prozess-Tod dürfen niemals
    den Spielstand eines Kindes zerstören.
 
-## Ist-Stand (Runde 6)
+## Ist-Stand (50-Feature-Ausbaustufe)
 
-- 3 Spielmodi: Klassik, Klang-Memory, Suchspiel; 3 Schwierigkeitsgrade;
-  1–2 Spieler (Pass-and-Play, Klassik).
-- 16 Standard-Monster + eigenes Monster aus der Werkstatt; Sammelalbum,
-  8 Erfolge, Statistiken, 4 Kartenrücken-Themes, Joker (Lupe/Blitz).
-- Sound-Effekte, Monster-Stimmen, Hintergrundmusik, Vibration; Tutorial;
-  Timer/Pause; Deutsch + Englisch; CI mit Unit-Tests.
+- **Modi:** Klassik, Klang-Memory, Suchspiel, Endlos; 1–2 Spieler, wahlweise
+  gegeneinander oder im Koop auf ein gemeinsames Konto.
+- **Grade & Decks:** Leicht, Mittel, Schwer, Profi (6×5); Kartenmotive als
+  Monster, Zahlen (Ziffer ↔ Punktemenge) oder Formen (gefüllt ↔ Umriss).
+- **Belohnung:** Sammelalbum mit 16 Monstern + eigenem Monster, Fundzähler,
+  Accessoires (Brille/Hut/Krone), Lieblingsmonster, 16 Erfolge, 12 Sticker
+  über Tagesaufgaben, Sternenkonto, Spieltage-Serie, 8 Kartenrücken.
+- **Strategie:** Joker Lupe/Blitz/Wirbel, Schütteln zum Mischen, adaptive
+  Vorschauzeit, Serien-Flamme, Paar-Fortschritt.
+- **Spielgefühl:** blinzelnde Monster, Spannungsmoment vor der Auflösung,
+  Anstups-Reaktionen, Zwillings-Duett, Sieger-Parade, sanfte Hilfe nach drei
+  Fehlversuchen, Sofort-Start beim ersten Öffnen.
+- **Familie & Eltern:** Tisch-Modus, wählbare Spielfiguren, Schlafenszeit-
+  Erinnerung (Opt-in), Eltern-Schloss, Fortschritts-Reset.
+- **Barrierefreiheit:** TalkBack mit Auswahl- und Button-Rollen, reduzierte
+  Bewegung, hoher Kontrast, Touch-Ziele ab 48 dp, Portrait und Landscape,
+  Deutsch/Englisch im Spiel umschaltbar.
+- **Technik:** Prozess-Tod-Sicherung über einen reinen Codec, R8-Release mit
+  optionaler Signierung, monochromes Icon, CI mit JVM-Unit-Tests.
 
 ## Wohin als Nächstes? (Richtung, nicht Zusage)
 

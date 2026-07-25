@@ -1,5 +1,6 @@
 package com.memomonster.game
 
+import android.content.res.Configuration
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
@@ -12,8 +13,12 @@ import androidx.compose.material3.windowsizeclass.ExperimentalMaterial3WindowSiz
 import androidx.compose.material3.windowsizeclass.WindowSizeClass
 import androidx.compose.material3.windowsizeclass.calculateWindowSizeClass
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -26,9 +31,12 @@ import com.memomonster.game.ui.screens.SettingsScreen
 import com.memomonster.game.ui.screens.StartScreen
 import com.memomonster.game.ui.screens.TrophyScreen
 import com.memomonster.game.ui.screens.WinScreen
+import com.memomonster.game.ui.theme.LocalHighContrast
+import com.memomonster.game.ui.theme.LocalReducedMotion
 import com.memomonster.game.ui.theme.MemoMonsterTheme
 import com.memomonster.game.viewmodel.GameViewModel
 import com.memomonster.game.viewmodel.Screen
+import java.util.Locale
 
 class MainActivity : ComponentActivity() {
 
@@ -80,6 +88,42 @@ private fun MemoMonsterApp(
         lifecycleOwner.lifecycle.addObserver(observer)
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
+
+    // Barrierefreiheits-Schalter und Spielsprache gelten für den ganzen Baum.
+    CompositionLocalProvider(
+        LocalReducedMotion provides viewModel.settings.reducedMotion,
+        LocalHighContrast provides viewModel.settings.highContrast,
+    ) {
+        WithLanguage(viewModel.settings.language) {
+            AppContent(viewModel = viewModel, windowSizeClass = windowSizeClass)
+        }
+    }
+}
+
+/**
+ * Stellt die gewählte Spielsprache bereit, ohne die Systemsprache zu ändern:
+ * Ein lokalisierter Context wird über [LocalContext] hereingereicht, sodass
+ * `stringResource` die passenden Texte findet. Leere Angabe = Systemsprache.
+ */
+@Composable
+private fun WithLanguage(language: String, content: @Composable () -> Unit) {
+    if (language.isBlank()) {
+        content()
+        return
+    }
+    val context = LocalContext.current
+    val configuration = LocalConfiguration.current
+    val localizedContext = remember(language, configuration) {
+        val localizedConfiguration = Configuration(configuration)
+        localizedConfiguration.setLocale(Locale(language))
+        context.createConfigurationContext(localizedConfiguration)
+    }
+    CompositionLocalProvider(LocalContext provides localizedContext) { content() }
+}
+
+@Composable
+private fun AppContent(viewModel: GameViewModel, windowSizeClass: WindowSizeClass) {
+    val state = viewModel.state
 
     Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
         val contentModifier = Modifier
@@ -153,6 +197,10 @@ private fun MemoMonsterApp(
                 modifier = contentModifier,
                 onToggleSleepReminder = viewModel::toggleSleepReminder,
                 onToggleTableMode = viewModel::toggleTableMode,
+                onToggleReducedMotion = viewModel::toggleReducedMotion,
+                onToggleHighContrast = viewModel::toggleHighContrast,
+                onToggleParentLock = viewModel::toggleParentLock,
+                onSelectLanguage = viewModel::selectLanguage,
             )
 
             Screen.COLLECTION -> CollectionScreen(
@@ -163,6 +211,9 @@ private fun MemoMonsterApp(
                 customSpec = viewModel.customSpec,
                 onOpenEditor = viewModel::openEditor,
                 onMonsterTap = viewModel::pokeMonster,
+                findCounts = viewModel.findCounts,
+                favoriteMonster = viewModel.favoriteMonster,
+                onToggleFavorite = viewModel::toggleFavoriteMonster,
             )
 
             Screen.EDITOR -> EditorScreen(
@@ -179,6 +230,7 @@ private fun MemoMonsterApp(
                 highscores = viewModel.highscores,
                 onBack = viewModel::goToStart,
                 modifier = contentModifier,
+                stickers = viewModel.stickers,
             )
         }
     }

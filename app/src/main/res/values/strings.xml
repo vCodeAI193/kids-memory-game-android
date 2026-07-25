@@ -1,10 +1,6 @@
 <resources>
     <string name="app_name">Memo Monster</string>
     <string name="play">Spielen</string>
-    <string name="difficulty_easy">Leicht</string>
-    <string name="difficulty_medium">Mittel</string>
-    <string name="difficulty_hard">Schwer</string>
-    <string name="moves">Züge</string>
     <string name="play_again">Nochmal spielen</string>
     <string name="new_record">Neuer Rekord!</string>
     <string name="new_monsters">Neue Monster!</string>
@@ -28,11 +24,9 @@
     <string name="setting_sound">Ton</string>
     <string name="setting_music">Musik</string>
     <string name="setting_haptics">Vibration</string>
-    <string name="cd_card">Spielkarte</string>
     <string name="cd_card_hidden">Verdeckte Karte</string>
     <string name="cd_card_revealed">Aufgedeckte Karte: Monster Nummer %1$d</string>
     <string name="cd_card_matched">Gefundenes Paar: Monster Nummer %1$d</string>
-    <string name="cd_monster">Monster</string>
     <string name="cd_home">Zur Startseite</string>
     <string name="cd_pause">Pause</string>
     <string name="cd_resume">Weiterspielen</string>
@@ -85,4 +79,24 @@
     <string name="cd_joker_wirbel">Wirbel: verdeckte Karten mischen, %1$d übrig</string>
     <string name="cd_total_stars">Sternenkonto: %1$d Sterne</string>
     <string name="cd_daily_task">Tagesaufgabe: dieses Monster %1$d Mal finden, %2$d geschafft</string>
+    <string name="achievement_expert">Erfolg: Eine Partie im Profi-Raster gewonnen</string>
+    <string name="achievement_endless">Erfolg: Fünfzehn Paare am Stück im Endlos-Modus</string>
+    <string name="achievement_star_saver">Erfolg: Fünfzig Sterne gesammelt</string>
+    <string name="achievement_loyal">Erfolg: An drei Tagen in Folge gespielt</string>
+    <string name="achievement_week">Erfolg: An sieben Tagen in Folge gespielt</string>
+    <string name="achievement_sticker_fan">Erfolg: Sechs Sticker verdient</string>
+    <string name="achievement_sticker_master">Erfolg: Alle zwölf Sticker verdient</string>
+    <string name="achievement_all_rounder">Erfolg: Jeden Schwierigkeitsgrad gewonnen</string>
+    <string name="cd_favorite_on">Lieblingsmonster – zum Abwählen tippen</string>
+    <string name="cd_favorite_off">Als Lieblingsmonster markieren</string>
+    <string name="cd_stat_day_streak">Spieltage in Folge: %1$d</string>
+    <string name="cd_stickers">%1$d von %2$d Stickern verdient</string>
+    <string name="setting_reduced_motion">Weniger Bewegung</string>
+    <string name="setting_high_contrast">Hoher Kontrast</string>
+    <string name="setting_parent_lock">Eltern-Schloss</string>
+    <string name="setting_language">Sprache</string>
+    <string name="language_system">System</string>
+    <string name="language_de">Deutsch</string>
+    <string name="language_en">Englisch</string>
+    <string name="parent_gate_hint">Nur für Erwachsene: Bitte die Aufgabe lösen.</string>
 </resources>

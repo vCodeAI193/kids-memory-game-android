@@ -40,7 +40,9 @@ import androidx.compose.ui.unit.sp
 import com.memomonster.game.R
 import com.memomonster.game.model.CUSTOM_MONSTER_ID
 import com.memomonster.game.model.MonsterSpec
+import com.memomonster.game.model.accessoryForFinds
 import com.memomonster.game.ui.components.BackGlyph
+import com.memomonster.game.ui.components.HeartGlyph
 import com.memomonster.game.ui.components.MonsterFace
 import com.memomonster.game.ui.components.PencilGlyph
 import com.memomonster.game.ui.components.RoundIconButton
@@ -65,6 +67,10 @@ fun CollectionScreen(
     onOpenEditor: () -> Unit = {},
     // Antippen lässt ein entdecktes Monster mit seiner Stimme quietschen.
     onMonsterTap: (Int) -> Unit = {},
+    // Wie oft jedes Monster gefunden wurde (bestimmt auch das Accessoire).
+    findCounts: Map<Int, Int> = emptyMap(),
+    favoriteMonster: Int? = null,
+    onToggleFavorite: (Int) -> Unit = {},
 ) {
     Column(
         modifier = modifier
@@ -120,8 +126,10 @@ fun CollectionScreen(
             }
         }
 
+        // Drei Spalten: große Zellen, damit Monster und Herz bequem mit
+        // Kinderfingern getroffen werden (Touch-Ziele ab 48 dp).
         LazyVerticalGrid(
-            columns = GridCells.Fixed(4),
+            columns = GridCells.Fixed(3),
             contentPadding = PaddingValues(bottom = 16.dp),
             horizontalArrangement = Arrangement.spacedBy(10.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
@@ -132,6 +140,7 @@ fun CollectionScreen(
                     CustomMonsterCell(
                         spec = customSpec,
                         onTap = { onMonsterTap(CUSTOM_MONSTER_ID) },
+                        accessory = accessoryForFinds(findCounts[CUSTOM_MONSTER_ID] ?: 0),
                     )
                 }
             }
@@ -140,6 +149,9 @@ fun CollectionScreen(
                     monsterId = monsterId,
                     isUnlocked = monsterId in unlocked,
                     onTap = { onMonsterTap(monsterId) },
+                    finds = findCounts[monsterId] ?: 0,
+                    isFavorite = favoriteMonster == monsterId,
+                    onToggleFavorite = { onToggleFavorite(monsterId) },
                 )
             }
         }
@@ -147,7 +159,7 @@ fun CollectionScreen(
 }
 
 @Composable
-private fun CustomMonsterCell(spec: MonsterSpec, onTap: () -> Unit) {
+private fun CustomMonsterCell(spec: MonsterSpec, onTap: () -> Unit, accessory: Int) {
     val desc = stringResource(R.string.cd_custom_monster)
     Box(
         modifier = Modifier
@@ -165,15 +177,26 @@ private fun CustomMonsterCell(spec: MonsterSpec, onTap: () -> Unit) {
                 .fillMaxSize()
                 .padding(6.dp),
             blinking = true,
+            accessory = accessory,
         )
     }
 }
 
 
 @Composable
-private fun CollectionCell(monsterId: Int, isUnlocked: Boolean, onTap: () -> Unit) {
+private fun CollectionCell(
+    monsterId: Int,
+    isUnlocked: Boolean,
+    onTap: () -> Unit,
+    finds: Int = 0,
+    isFavorite: Boolean = false,
+    onToggleFavorite: () -> Unit = {},
+) {
     val lockedDesc = stringResource(R.string.cd_locked_monster)
     val monsterDesc = stringResource(R.string.cd_poke_monster)
+    val favoriteDesc = stringResource(
+        if (isFavorite) R.string.cd_favorite_on else R.string.cd_favorite_off
+    )
     Box(
         modifier = Modifier
             .aspectRatio(1f)
@@ -190,7 +213,34 @@ private fun CollectionCell(monsterId: Int, isUnlocked: Boolean, onTap: () -> Uni
                     .fillMaxSize()
                     .padding(6.dp),
                 blinking = true,
+                // Oft gefundene Monster tragen Brille, Hut oder Krone.
+                accessory = accessoryForFinds(finds),
             )
+
+            // Herz zum Markieren des Lieblingsmonsters.
+            Box(
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .size(48.dp)
+                    .clickable(role = Role.Checkbox) { onToggleFavorite() }
+                    .semantics { contentDescription = favoriteDesc },
+                contentAlignment = Alignment.Center,
+            ) {
+                HeartGlyph(modifier = Modifier.size(22.dp), filled = isFavorite)
+            }
+
+            // Fundzähler – wie oft dieses Monster schon gefunden wurde.
+            if (finds > 0) {
+                Text(
+                    text = finds.toString(),
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Black,
+                    color = TextDark,
+                    modifier = Modifier
+                        .align(Alignment.BottomStart)
+                        .padding(4.dp),
+                )
+            }
         } else {
             // Graue Silhouette des Monsters mit Fragezeichen darüber.
             MonsterFace(

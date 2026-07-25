@@ -19,6 +19,7 @@ import com.memomonster.game.model.ACCESSORY_GLASSES
 import com.memomonster.game.model.ACCESSORY_HAT
 import com.memomonster.game.model.ACCESSORY_NONE
 import com.memomonster.game.model.MonsterSpec
+import com.memomonster.game.ui.theme.LocalReducedMotion
 import com.memomonster.game.ui.theme.MonsterColors
 import kotlin.math.min
 
@@ -61,10 +62,13 @@ fun MonsterFace(
     // Gelegentliches Blinzeln: Augen sind fast immer offen (1f) und schließen
     // sich kurz. Der Seed versetzt die Monster gegeneinander, damit nicht
     // alle gleichzeitig blinzeln.
+    // Bei reduzierter Bewegung blinzelt niemand – die Augen bleiben ruhig offen.
+    val reducedMotion = LocalReducedMotion.current
+
     val eyeOpenness = if (sleeping) {
         // Schlafendes Monster: Augen bleiben geschlossen.
         0.08f
-    } else if (blinking) {
+    } else if (blinking && !reducedMotion) {
         val seedDelay = (spec.colorIndex * 7 + spec.variant * 13) % 900
         val transition = rememberInfiniteTransition(label = "blink")
         val value by transition.animateFloat(

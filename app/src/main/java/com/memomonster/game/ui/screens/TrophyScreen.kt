@@ -1,5 +1,6 @@
 package com.memomonster.game.ui.screens
 
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -17,6 +18,7 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -35,11 +37,16 @@ import com.memomonster.game.model.Achievement
 import com.memomonster.game.model.Difficulty
 import com.memomonster.game.model.GameStats
 import com.memomonster.game.model.Highscore
+import com.memomonster.game.model.STICKER_COUNT
 import com.memomonster.game.ui.components.BackGlyph
 import com.memomonster.game.ui.components.BoltGlyph
+import com.memomonster.game.ui.components.CheckGlyph
+import com.memomonster.game.ui.components.HeartGlyph
 import com.memomonster.game.ui.components.IconValuePill
+import com.memomonster.game.ui.components.InfinityGlyph
 import com.memomonster.game.ui.components.MonsterFace
 import com.memomonster.game.ui.components.RoundIconButton
+import com.memomonster.game.ui.components.drawDeckShape
 import com.memomonster.game.ui.components.formatTime
 import com.memomonster.game.ui.components.Star
 import com.memomonster.game.ui.components.grayscale
@@ -61,6 +68,7 @@ fun TrophyScreen(
     highscores: Map<Difficulty, Highscore>,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
+    stickers: Set<Int> = emptySet(),
 ) {
     Column(
         modifier = modifier
@@ -120,7 +128,39 @@ fun TrophyScreen(
             )
         }
 
-        Spacer(Modifier.size(20.dp))
+        Spacer(Modifier.size(10.dp))
+
+        // Zweite Reihe: Sternenkonto, Spieltage-Serie, Endlos-Bestwert.
+        val starsDesc = stringResource(R.string.cd_total_stars, stats.totalStars)
+        val streakDesc = stringResource(R.string.cd_stat_day_streak, stats.dayStreak)
+        val endlessDesc = stringResource(R.string.cd_endless_pairs, stats.bestEndlessPairs)
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            IconValuePill(
+                iconColor = MonsterYellow,
+                iconText = "★",
+                value = stats.totalStars.toString(),
+                modifier = Modifier.semantics { contentDescription = starsDesc },
+            )
+            IconValuePill(
+                iconColor = MonsterColors[4],
+                iconText = "☀",
+                value = stats.dayStreak.toString(),
+                modifier = Modifier.semantics { contentDescription = streakDesc },
+            )
+            IconValuePill(
+                iconColor = MonsterColors[3],
+                iconText = "∞",
+                value = stats.bestEndlessPairs.toString(),
+                modifier = Modifier.semantics { contentDescription = endlessDesc },
+            )
+        }
+
+        Spacer(Modifier.size(14.dp))
+
+        // Sticker-Album: verdiente Sticker leuchten, offene bleiben blass.
+        StickerRow(stickers = stickers)
+
+        Spacer(Modifier.size(14.dp))
 
         // Abzeichen-Raster.
         LazyVerticalGrid(
@@ -139,6 +179,49 @@ fun TrophyScreen(
     }
 }
 
+/**
+ * Sticker-Album: zwölf kleine Formen, die über Tagesaufgaben verdient werden.
+ * Noch nicht verdiente Sticker sind nur als blasser Umriss zu sehen.
+ */
+@Composable
+private fun StickerRow(stickers: Set<Int>) {
+    val desc = stringResource(R.string.cd_stickers, stickers.size, STICKER_COUNT)
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(18.dp))
+            .background(Color(0x55FFFFFF))
+            .padding(10.dp)
+            .semantics { contentDescription = desc },
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        listOf(0 until 6, 6 until STICKER_COUNT).forEach { range ->
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceEvenly,
+            ) {
+                range.forEach { stickerId ->
+                    val earned = stickerId in stickers
+                    Box(
+                        modifier = Modifier
+                            .size(38.dp)
+                            .then(if (earned) Modifier else Modifier.alpha(0.25f)),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Canvas(modifier = Modifier.fillMaxSize()) {
+                            drawDeckShape(
+                                shapeIndex = stickerId,
+                                color = MonsterColors[stickerId % MonsterColors.size],
+                                filled = earned,
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
 
 @Composable
 private fun AchievementBadge(achievement: Achievement, unlocked: Boolean) {
@@ -152,6 +235,14 @@ private fun AchievementBadge(achievement: Achievement, unlocked: Boolean) {
         Achievement.PRO -> MonsterColors[0]
         Achievement.LIGHTNING -> MonsterColors[7]
         Achievement.TEAM -> MonsterColors[6]
+        Achievement.EXPERT -> MonsterColors[3]
+        Achievement.ENDLESS -> MonsterColors[4]
+        Achievement.STAR_SAVER -> MonsterYellow
+        Achievement.LOYAL -> MonsterColors[8]
+        Achievement.WEEK -> MonsterColors[9]
+        Achievement.STICKER_FAN -> MonsterColors[5]
+        Achievement.STICKER_MASTER -> AccentNav
+        Achievement.ALL_ROUNDER -> AccentAction
     }
 
     val badgeModifier = if (unlocked) Modifier else Modifier.grayscale().alpha(0.35f)
@@ -184,6 +275,17 @@ private fun AchievementBadge(achievement: Achievement, unlocked: Boolean) {
                     MonsterFace(monsterId = 0, modifier = Modifier.size(26.dp))
                     MonsterFace(monsterId = 5, modifier = Modifier.size(26.dp))
                 }
+                Achievement.EXPERT -> BadgeNumber("6×5")
+                Achievement.ENDLESS -> InfinityGlyph(modifier = Modifier.size(38.dp), tint = Color.White)
+                Achievement.STAR_SAVER -> BadgeNumber("50")
+                Achievement.LOYAL -> BadgeNumber("3")
+                Achievement.WEEK -> BadgeNumber("7")
+                Achievement.STICKER_FAN -> HeartGlyph(modifier = Modifier.size(34.dp), tint = Color.White)
+                Achievement.STICKER_MASTER -> Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                    HeartGlyph(modifier = Modifier.size(18.dp), tint = Color.White)
+                    HeartGlyph(modifier = Modifier.size(18.dp), tint = Color.White)
+                }
+                Achievement.ALL_ROUNDER -> CheckGlyph(modifier = Modifier.size(38.dp))
             }
         }
     }
@@ -210,4 +312,12 @@ private fun Achievement.descriptionRes(): Int = when (this) {
     Achievement.PRO -> R.string.achievement_pro
     Achievement.LIGHTNING -> R.string.achievement_lightning
     Achievement.TEAM -> R.string.achievement_team
+    Achievement.EXPERT -> R.string.achievement_expert
+    Achievement.ENDLESS -> R.string.achievement_endless
+    Achievement.STAR_SAVER -> R.string.achievement_star_saver
+    Achievement.LOYAL -> R.string.achievement_loyal
+    Achievement.WEEK -> R.string.achievement_week
+    Achievement.STICKER_FAN -> R.string.achievement_sticker_fan
+    Achievement.STICKER_MASTER -> R.string.achievement_sticker_master
+    Achievement.ALL_ROUNDER -> R.string.achievement_all_rounder
 }

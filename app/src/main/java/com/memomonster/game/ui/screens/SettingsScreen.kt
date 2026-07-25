@@ -79,7 +79,20 @@ fun SettingsScreen(
     modifier: Modifier = Modifier,
     onToggleSleepReminder: () -> Unit = {},
     onToggleTableMode: () -> Unit = {},
+    onToggleReducedMotion: () -> Unit = {},
+    onToggleHighContrast: () -> Unit = {},
+    onToggleParentLock: () -> Unit = {},
+    onSelectLanguage: (String) -> Unit = {},
 ) {
+    // Eltern-Schloss: Erst nach der kleinen Rechenaufgabe geht es weiter.
+    var unlocked by remember(settings.parentLockEnabled) {
+        mutableStateOf(!settings.parentLockEnabled)
+    }
+    if (!unlocked) {
+        ParentGate(onBack = onBack, onSolved = { unlocked = true }, modifier = modifier)
+        return
+    }
+
     var showResetDialog by remember { mutableStateOf(false) }
     Column(
         modifier = modifier
@@ -150,6 +163,51 @@ fun SettingsScreen(
             onToggle = onToggleSleepReminder,
         ) { MoonIcon() }
 
+        Spacer(Modifier.size(16.dp))
+
+        // Barrierefreiheit: weniger Bewegung, mehr Kontrast.
+        SettingRow(
+            label = stringResource(R.string.setting_reduced_motion),
+            iconColor = MonsterColors[8],
+            checked = settings.reducedMotion,
+            onToggle = onToggleReducedMotion,
+        ) { MotionIcon() }
+
+        Spacer(Modifier.size(16.dp))
+
+        SettingRow(
+            label = stringResource(R.string.setting_high_contrast),
+            iconColor = MonsterColors[9],
+            checked = settings.highContrast,
+            onToggle = onToggleHighContrast,
+        ) { ContrastIcon() }
+
+        Spacer(Modifier.size(16.dp))
+
+        // Eltern-Schloss vor den Einstellungen.
+        SettingRow(
+            label = stringResource(R.string.setting_parent_lock),
+            iconColor = MonsterColors[0],
+            checked = settings.parentLockEnabled,
+            onToggle = onToggleParentLock,
+        ) { LockIcon() }
+
+        Spacer(Modifier.size(24.dp))
+
+        // Sprache im Spiel (unabhängig von der Systemsprache).
+        Text(
+            text = stringResource(R.string.setting_language),
+            fontSize = 20.sp,
+            fontWeight = FontWeight.Bold,
+            color = MaterialTheme.colorScheme.onBackground,
+        )
+        Spacer(Modifier.size(12.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            LanguageOption("", R.string.language_system, settings.language, onSelectLanguage)
+            LanguageOption("de", R.string.language_de, settings.language, onSelectLanguage)
+            LanguageOption("en", R.string.language_en, settings.language, onSelectLanguage)
+        }
+
         Spacer(Modifier.size(24.dp))
 
         // Kartenrücken-Theme: Mini-Vorschauen, gesperrte grau mit Siegzahl.
@@ -160,16 +218,23 @@ fun SettingsScreen(
             color = MaterialTheme.colorScheme.onBackground,
         )
         Spacer(Modifier.size(12.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            repeat(CARD_THEME_COUNT) { theme ->
-                ThemePreview(
-                    theme = theme,
-                    isSelected = theme == selectedTheme,
-                    isUnlocked = gamesWon >= CARD_THEME_WINS_REQUIRED[theme],
-                    winsRequired = CARD_THEME_WINS_REQUIRED[theme],
-                    onSelect = { onSelectTheme(theme) },
-                )
+        // Acht Designs, in zwei Reihen zu je vier.
+        listOf(0 until 4, 4 until CARD_THEME_COUNT).forEach { range ->
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceEvenly,
+            ) {
+                range.forEach { theme ->
+                    ThemePreview(
+                        theme = theme,
+                        isSelected = theme == selectedTheme,
+                        isUnlocked = gamesWon >= CARD_THEME_WINS_REQUIRED[theme],
+                        winsRequired = CARD_THEME_WINS_REQUIRED[theme],
+                        onSelect = { onSelectTheme(theme) },
+                    )
+                }
             }
+            Spacer(Modifier.size(8.dp))
         }
 
         Spacer(Modifier.size(32.dp))
@@ -216,6 +281,108 @@ fun SettingsScreen(
                     Text(stringResource(R.string.reset_confirm_no))
                 }
             },
+        )
+    }
+}
+
+/**
+ * Eltern-Schloss: eine kleine Malaufgabe, die Kinder im Zielalter noch nicht
+ * lösen. Falsche Antworten kosten nichts – es wird einfach neu gefragt.
+ */
+@Composable
+private fun ParentGate(onBack: () -> Unit, onSolved: () -> Unit, modifier: Modifier = Modifier) {
+    // Die Aufgabe bleibt über Rotationen hinweg dieselbe.
+    val left = remember { (6..9).random() }
+    val right = remember { (6..9).random() }
+    val correct = left * right
+    val options = remember(left, right) {
+        (setOf(correct) + setOf(correct + 4, correct - 3, correct + 9)).shuffled()
+    }
+
+    Column(
+        modifier = modifier
+            .fillMaxSize()
+            .padding(24.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            RoundIconButton(
+                color = AccentNav,
+                contentDescription = stringResource(R.string.cd_back),
+                onClick = onBack,
+            ) { BackGlyph() }
+        }
+
+        Spacer(Modifier.size(48.dp))
+
+        Text(
+            text = stringResource(R.string.parent_gate_hint),
+            fontSize = 18.sp,
+            fontWeight = FontWeight.Bold,
+            color = MaterialTheme.colorScheme.onBackground,
+        )
+
+        Spacer(Modifier.size(16.dp))
+
+        Text(
+            text = "$left × $right = ?",
+            fontSize = 40.sp,
+            fontWeight = FontWeight.Black,
+            color = AccentNav,
+        )
+
+        Spacer(Modifier.size(28.dp))
+
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            options.forEach { option ->
+                Box(
+                    modifier = Modifier
+                        .size(64.dp)
+                        .clip(RoundedCornerShape(18.dp))
+                        .background(MaterialTheme.colorScheme.surface)
+                        .clickable { if (option == correct) onSolved() },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        text = option.toString(),
+                        fontSize = 22.sp,
+                        fontWeight = FontWeight.Black,
+                        color = MaterialTheme.colorScheme.onSurface,
+                    )
+                }
+            }
+        }
+    }
+}
+
+/** Auswahl der Spielsprache: System, Deutsch oder Englisch. */
+@Composable
+private fun LanguageOption(
+    code: String,
+    labelRes: Int,
+    current: String,
+    onSelect: (String) -> Unit,
+) {
+    val isSelected = current == code
+    Box(
+        modifier = Modifier
+            .clip(RoundedCornerShape(16.dp))
+            .background(if (isSelected) AccentAction.copy(alpha = 0.16f) else Color(0x11000000))
+            .border(
+                width = if (isSelected) 3.dp else 1.dp,
+                color = if (isSelected) AccentAction else Color(0x22000000),
+                shape = RoundedCornerShape(16.dp),
+            )
+            .clickable(role = Role.RadioButton) { onSelect(code) }
+            .padding(horizontal = 18.dp, vertical = 14.dp)
+            .semantics { selected = isSelected },
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            text = stringResource(labelRes),
+            fontSize = 16.sp,
+            fontWeight = FontWeight.Bold,
+            color = MaterialTheme.colorScheme.onBackground,
         )
     }
 }
@@ -396,6 +563,63 @@ private fun TableModeIcon() {
             topLeft = Offset(w * 0.25f, h * 0.44f),
             size = Size(w * 0.5f, h * 0.12f),
             cornerRadius = androidx.compose.ui.geometry.CornerRadius(w * 0.06f, w * 0.06f),
+        )
+    }
+}
+
+@Composable
+private fun MotionIcon() {
+    Canvas(modifier = Modifier.size(24.dp)) {
+        val w = size.width
+        val h = size.height
+        // Laufendes Männchen als Kreis mit Bewegungsstrichen.
+        drawCircle(Color.White, radius = w * 0.16f, center = Offset(w * 0.62f, h * 0.5f))
+        val stroke = w * 0.08f
+        drawLine(Color.White, Offset(w * 0.08f, h * 0.34f), Offset(w * 0.34f, h * 0.34f), strokeWidth = stroke)
+        drawLine(Color.White, Offset(w * 0.04f, h * 0.5f), Offset(w * 0.30f, h * 0.5f), strokeWidth = stroke)
+        drawLine(Color.White, Offset(w * 0.08f, h * 0.66f), Offset(w * 0.34f, h * 0.66f), strokeWidth = stroke)
+    }
+}
+
+@Composable
+private fun ContrastIcon() {
+    Canvas(modifier = Modifier.size(24.dp)) {
+        val m = size.minDimension
+        val center = Offset(size.width / 2f, size.height / 2f)
+        drawCircle(Color.White, radius = m * 0.42f, center = center, style = Stroke(width = m * 0.09f))
+        // Halbkreis gefüllt – klassisches Kontrast-Symbol.
+        drawArc(
+            color = Color.White,
+            startAngle = 90f,
+            sweepAngle = 180f,
+            useCenter = true,
+            topLeft = Offset(center.x - m * 0.42f, center.y - m * 0.42f),
+            size = Size(m * 0.84f, m * 0.84f),
+        )
+    }
+}
+
+@Composable
+private fun LockIcon() {
+    Canvas(modifier = Modifier.size(24.dp)) {
+        val w = size.width
+        val h = size.height
+        // Bügel
+        drawArc(
+            color = Color.White,
+            startAngle = 180f,
+            sweepAngle = 180f,
+            useCenter = false,
+            topLeft = Offset(w * 0.28f, h * 0.16f),
+            size = Size(w * 0.44f, h * 0.44f),
+            style = Stroke(width = w * 0.09f),
+        )
+        // Korpus
+        drawRoundRect(
+            color = Color.White,
+            topLeft = Offset(w * 0.22f, h * 0.44f),
+            size = Size(w * 0.56f, h * 0.40f),
+            cornerRadius = androidx.compose.ui.geometry.CornerRadius(w * 0.08f, w * 0.08f),
         )
     }
 }

@@ -27,6 +27,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.memomonster.game.model.DEFAULT_PLAYER_AVATARS
 import com.memomonster.game.ui.theme.AccentAction
+import com.memomonster.game.ui.theme.LocalReducedMotion
 import com.memomonster.game.ui.theme.AccentPause
 import com.memomonster.game.ui.theme.TextDark
 
@@ -50,7 +51,7 @@ fun PlayerPill(
 ) {
     val accent = if (playerIndex == 0) AccentAction else AccentPause
 
-    val pulse = if (active) {
+    val pulse = if (active && !LocalReducedMotion.current) {
         val transition = rememberInfiniteTransition(label = "playerPulse")
         val value by transition.animateFloat(
             initialValue = 1f,

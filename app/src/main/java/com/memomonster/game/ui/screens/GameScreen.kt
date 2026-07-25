@@ -61,6 +61,7 @@ import com.memomonster.game.ui.components.formatTime
 import com.memomonster.game.ui.theme.AccentAction
 import com.memomonster.game.ui.theme.AccentNav
 import com.memomonster.game.ui.theme.AccentPause
+import com.memomonster.game.ui.theme.LocalReducedMotion
 import com.memomonster.game.ui.theme.MonsterColors
 import com.memomonster.game.ui.theme.TextDark
 import nl.dionsegijn.konfetti.compose.KonfettiView
@@ -145,7 +146,7 @@ fun GameScreen(
         }
 
         // Mini-Konfetti-Burst bei Treffer-Serien (ab 2 in Folge).
-        if (state.celebrations > 0) {
+        if (state.celebrations > 0 && !LocalReducedMotion.current) {
             key(state.celebrations) {
                 KonfettiView(
                     modifier = Modifier.fillMaxSize(),

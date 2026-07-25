@@ -4,6 +4,7 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.keyframes
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.aspectRatio
@@ -35,8 +36,11 @@ import com.memomonster.game.model.DeckType
 import com.memomonster.game.model.MonsterSpec
 import com.memomonster.game.ui.theme.CardBackAccent
 import com.memomonster.game.ui.theme.CardBackColor
+import com.memomonster.game.ui.theme.LocalHighContrast
+import com.memomonster.game.ui.theme.LocalReducedMotion
 import com.memomonster.game.ui.theme.MatchGlow
 import com.memomonster.game.ui.theme.MonsterPurple
+import com.memomonster.game.ui.theme.TextDark
 
 /**
  * Eine einzelne Memory-Karte mit 3D-Flip-Animation (rotationY) und
@@ -65,6 +69,9 @@ fun MemoryCard(
     // Fortlaufender Symbolindex des Motivs (Zahl bzw. Form) in diesem Deck.
     symbolIndex: Int = 0,
 ) {
+    val reducedMotion = LocalReducedMotion.current
+    val highContrast = LocalHighContrast.current
+
     // 0f = Rückseite, 180f = Vorderseite
     val rotation by animateFloatAsState(
         targetValue = if (card.isFaceUp || card.isMatched || isPeeking) 180f else 0f,
@@ -86,8 +93,8 @@ fun MemoryCard(
 
     // Hilfe-Zwinkern: zwei kleine Pulse.
     val hint = remember { Animatable(1f) }
-    LaunchedEffect(isHinted) {
-        if (isHinted) {
+    LaunchedEffect(isHinted, reducedMotion) {
+        if (isHinted && !reducedMotion) {
             hint.animateTo(
                 targetValue = 1f,
                 animationSpec = keyframes {
@@ -106,11 +113,15 @@ fun MemoryCard(
 
     // Austeil-Animation: Karten „poppen" beim Erscheinen gestaffelt herein.
     val enter = remember { Animatable(0f) }
-    LaunchedEffect(Unit) {
-        enter.animateTo(
-            targetValue = 1f,
-            animationSpec = tween(durationMillis = 350, delayMillis = enterIndex * 35),
-        )
+    LaunchedEffect(reducedMotion) {
+        if (reducedMotion) {
+            enter.snapTo(1f)
+        } else {
+            enter.animateTo(
+                targetValue = 1f,
+                animationSpec = tween(durationMillis = 350, delayMillis = enterIndex * 35),
+            )
+        }
     }
 
     // Fehlversuch: kurzes Kopfschütteln (rotationZ-Keyframes).
@@ -161,6 +172,8 @@ fun MemoryCard(
             }
             .semantics { contentDescription = cardDesc },
         shape = RoundedCornerShape(18.dp),
+        // Hoher Kontrast: klare dunkle Kante um jede Karte.
+        border = if (highContrast) BorderStroke(3.dp, TextDark) else null,
         colors = CardDefaults.cardColors(containerColor = Color.Transparent),
         elevation = CardDefaults.cardElevation(defaultElevation = 6.dp),
         onClick = onClick,
@@ -272,15 +285,16 @@ private fun CardBack(theme: Int) {
 }
 
 /** Anzahl der verfügbaren Kartenrücken-Designs. */
-const val CARD_THEME_COUNT = 4
+const val CARD_THEME_COUNT = 8
 
 /** Siege, die zum Freischalten des jeweiligen Themes nötig sind. */
-val CARD_THEME_WINS_REQUIRED = listOf(0, 3, 10, 20)
+val CARD_THEME_WINS_REQUIRED = listOf(0, 3, 10, 20, 30, 45, 60, 80)
 
 /**
  * Zeichnet einen Kartenrücken. Wird von der Spielkarte und den
  * Mini-Vorschauen in den Einstellungen gemeinsam genutzt.
- * 0 = Standard (lila), 1 = Sterne (grün), 2 = Regenbogen, 3 = Nachthimmel.
+ * 0 = Standard (lila), 1 = Sterne (grün), 2 = Regenbogen, 3 = Nachthimmel,
+ * 4 = Wellen, 5 = Punkteraster, 6 = Zickzack, 7 = Blüten.
  */
 fun DrawScope.drawCardBackTheme(theme: Int) {
     val cx = size.width / 2f
@@ -331,6 +345,100 @@ fun DrawScope.drawCardBackTheme(theme: Int) {
                 Offset(0.25f, 0.30f), Offset(0.30f, 0.68f), Offset(0.72f, 0.62f), Offset(0.60f, 0.82f),
             ).forEach { p ->
                 drawCircle(Color(0x99FFFFFF), radius = m * 0.03f, center = Offset(size.width * p.x, size.height * p.y))
+            }
+        }
+        4 -> {
+            // Wellen auf Türkis
+            drawRect(
+                brush = Brush.linearGradient(
+                    colors = listOf(Color(0xFF00838F), Color(0xFF4DD0E1)),
+                )
+            )
+            repeat(4) { row ->
+                val wave = androidx.compose.ui.graphics.Path()
+                val y = size.height * (0.2f + row * 0.2f)
+                wave.moveTo(0f, y)
+                var x = 0f
+                while (x < size.width) {
+                    wave.quadraticBezierTo(
+                        x + m * 0.12f, y - m * 0.10f,
+                        x + m * 0.24f, y,
+                    )
+                    x += m * 0.24f
+                }
+                drawPath(
+                    path = wave,
+                    color = Color(0x66FFFFFF),
+                    style = androidx.compose.ui.graphics.drawscope.Stroke(width = m * 0.05f),
+                )
+            }
+        }
+        5 -> {
+            // Punkteraster auf Sonnengelb
+            drawRect(
+                brush = Brush.linearGradient(
+                    colors = listOf(Color(0xFFF9A825), Color(0xFFFFD54F)),
+                )
+            )
+            val step = m * 0.22f
+            var y = step * 0.6f
+            while (y < size.height) {
+                var x = step * 0.6f
+                while (x < size.width) {
+                    drawCircle(Color(0x55FFFFFF), radius = m * 0.045f, center = Offset(x, y))
+                    x += step
+                }
+                y += step
+            }
+        }
+        6 -> {
+            // Zickzack auf Pink
+            drawRect(
+                brush = Brush.linearGradient(
+                    colors = listOf(Color(0xFFAD1457), Color(0xFFF06292)),
+                )
+            )
+            repeat(5) { row ->
+                val zig = androidx.compose.ui.graphics.Path()
+                val y = size.height * (0.12f + row * 0.19f)
+                zig.moveTo(0f, y)
+                var x = 0f
+                var up = true
+                while (x < size.width) {
+                    x += m * 0.16f
+                    zig.lineTo(x, if (up) y - m * 0.08f else y + m * 0.08f)
+                    up = !up
+                }
+                drawPath(
+                    path = zig,
+                    color = Color(0x66FFFFFF),
+                    style = androidx.compose.ui.graphics.drawscope.Stroke(width = m * 0.04f),
+                )
+            }
+        }
+        7 -> {
+            // Blüten auf Waldgrün
+            drawRect(
+                brush = Brush.linearGradient(
+                    colors = listOf(Color(0xFF1B5E20), Color(0xFF388E3C)),
+                )
+            )
+            listOf(
+                Offset(0.30f, 0.26f), Offset(0.72f, 0.34f), Offset(0.40f, 0.70f),
+            ).forEach { p ->
+                val fc = Offset(size.width * p.x, size.height * p.y)
+                repeat(6) { petal ->
+                    val angle = petal * Math.PI / 3
+                    drawCircle(
+                        color = Color(0x55FFFFFF),
+                        radius = m * 0.06f,
+                        center = Offset(
+                            fc.x + (m * 0.09f * Math.cos(angle)).toFloat(),
+                            fc.y + (m * 0.09f * Math.sin(angle)).toFloat(),
+                        ),
+                    )
+                }
+                drawCircle(Color(0x99FFF59D), radius = m * 0.05f, center = fc)
             }
         }
         else -> {

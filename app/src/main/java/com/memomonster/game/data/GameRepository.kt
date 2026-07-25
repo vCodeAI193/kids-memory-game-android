@@ -7,6 +7,7 @@ import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
+import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.memomonster.game.model.DEFAULT_PLAYER_AVATARS
@@ -38,6 +39,10 @@ class GameRepository(context: Context) {
     private val hapticsKey = booleanPreferencesKey("haptics_enabled")
     private val sleepReminderKey = booleanPreferencesKey("sleep_reminder_enabled")
     private val tableModeKey = booleanPreferencesKey("table_mode_enabled")
+    private val reducedMotionKey = booleanPreferencesKey("reduced_motion")
+    private val highContrastKey = booleanPreferencesKey("high_contrast")
+    private val parentLockKey = booleanPreferencesKey("parent_lock")
+    private val languageKey = stringPreferencesKey("language")
 
     val settingsFlow: Flow<GameSettings> = store.data.map { prefs ->
         GameSettings(
@@ -46,6 +51,10 @@ class GameRepository(context: Context) {
             hapticsEnabled = prefs[hapticsKey] ?: true,
             sleepReminderEnabled = prefs[sleepReminderKey] ?: false,
             tableModeEnabled = prefs[tableModeKey] ?: false,
+            reducedMotion = prefs[reducedMotionKey] ?: false,
+            highContrast = prefs[highContrastKey] ?: false,
+            parentLockEnabled = prefs[parentLockKey] ?: false,
+            language = prefs[languageKey] ?: "",
         )
     }
 
@@ -67,6 +76,23 @@ class GameRepository(context: Context) {
 
     suspend fun setTableModeEnabled(enabled: Boolean) {
         store.edit { it[tableModeKey] = enabled }
+    }
+
+    suspend fun setReducedMotion(enabled: Boolean) {
+        store.edit { it[reducedMotionKey] = enabled }
+    }
+
+    suspend fun setHighContrast(enabled: Boolean) {
+        store.edit { it[highContrastKey] = enabled }
+    }
+
+    suspend fun setParentLockEnabled(enabled: Boolean) {
+        store.edit { it[parentLockKey] = enabled }
+    }
+
+    /** Sprache: leer = Systemsprache, sonst ein Sprachcode wie "de" oder "en". */
+    suspend fun setLanguage(language: String) {
+        store.edit { it[languageKey] = language }
     }
 
     // --- Spieler-Avatare (Pass-and-Play) --------------------------------------

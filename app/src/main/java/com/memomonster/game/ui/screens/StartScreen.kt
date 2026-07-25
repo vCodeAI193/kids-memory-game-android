@@ -60,6 +60,7 @@ import com.memomonster.game.ui.components.StarRow
 import com.memomonster.game.ui.components.TrophyGlyph
 import com.memomonster.game.ui.theme.AccentAction
 import com.memomonster.game.ui.theme.AccentNav
+import com.memomonster.game.ui.theme.LocalReducedMotion
 import com.memomonster.game.ui.theme.MonsterGreen
 import com.memomonster.game.ui.theme.MonsterOrange
 import com.memomonster.game.ui.theme.MonsterPurple
@@ -525,6 +526,7 @@ private fun AvatarPicker(playerIndex: Int, monsterId: Int, onCycle: () -> Unit) 
 
 @Composable
 private fun BouncingMonsters(onPoke: (Int) -> Unit) {
+    val reducedMotion = LocalReducedMotion.current
     val transition = rememberInfiniteTransition(label = "bounce")
     Row(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -547,7 +549,7 @@ private fun BouncingMonsters(onPoke: (Int) -> Unit) {
                 blinking = true,
                 modifier = Modifier
                     .size(84.dp)
-                    .scale(1f + offset * 0.06f)
+                    .scale(if (reducedMotion) 1f else 1f + offset * 0.06f)
                     .clickable(
                         interactionSource = remember { MutableInteractionSource() },
                         indication = null,
@@ -624,6 +626,7 @@ private fun MiniGridPreview(columns: Int, rows: Int, color: Color) {
 
 @Composable
 private fun PlayButton(onClick: () -> Unit) {
+    val reducedMotion = LocalReducedMotion.current
     val transition = rememberInfiniteTransition(label = "playPulse")
     val pulse by transition.animateFloat(
         initialValue = 1f,
@@ -639,7 +642,7 @@ private fun PlayButton(onClick: () -> Unit) {
         color = AccentAction,
         contentDescription = stringResource(R.string.play),
         onClick = onClick,
-        modifier = Modifier.scale(pulse),
+        modifier = Modifier.scale(if (reducedMotion) 1f else pulse),
         size = 120.dp,
     ) {
         PlayGlyph(modifier = Modifier.size(56.dp))
